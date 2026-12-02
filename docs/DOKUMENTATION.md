@@ -1,8 +1,10 @@
 # Projektdokumentation – WebProjekt creativo (Gruppe 07)
 
-Stand: 19.11.2026, Branch `Database`
+Stand: 02.12.2026, Branch `Beitrage`
 
-Diese Dokumentation beschreibt den aktuellen Stand des Codes: welche Technik verwendet wird, wie das Projekt aufgebaut ist, wie eine Anfrage durch die App läuft, wie die Datenbank aussieht und wie man neue Funktionen ergänzt.
+Diese Dokumentation beschreibt den aktuellen Stand des Codes. Sie erklärt die verwendete Technik, den Aufbau des Projekts, den Weg einer Anfrage durch die App und den Aufbau der Datenbank. Den größten Teil macht **Abschnitt 5** aus: Dort wird **jedes Script des Projekts einzeln** erklärt, nach Ordnern sortiert.
+
+Zu jeder Erklärung steht der **zugehörige Ausschnitt aus dem echten Code**. Die erste Kommentarzeile im Codeblock nennt die Datei. `// …` bedeutet, dass an dieser Stelle Code weggelassen wurde.
 
 ---
 
@@ -12,22 +14,32 @@ Diese Dokumentation beschreibt den aktuellen Stand des Codes: welche Technik ver
 2. [Projekt starten](#2-projekt-starten)
 3. [Ordnerstruktur](#3-ordnerstruktur)
 4. [Wie eine Anfrage verarbeitet wird](#4-wie-eine-anfrage-verarbeitet-wird)
-5. [Routen](#5-routen)
-6. [Authentifizierung (Registrierung, Login, Logout)](#6-authentifizierung-registrierung-login-logout)
-7. [Datenbank](#7-datenbank)
-8. [Models und Beziehungen](#8-models-und-beziehungen)
-9. [Frontend: Views, Komponenten, CSS, JavaScript](#9-frontend-views-komponenten-css-javascript)
-10. [Konfiguration](#10-konfiguration)
-11. [Sicherheit](#11-sicherheit)
-12. [Tests](#12-tests)
-13. [Wichtige Befehle](#13-wichtige-befehle)
-14. [Was fehlt noch / nächste Schritte](#14-was-fehlt-noch--nächste-schritte)
+5. [Alle Scripts im Einzelnen](#5-alle-scripts-im-einzelnen)
+   - [5.1 Einstiegspunkte: `ace.js` und `bin/`](#51-einstiegspunkte-acejs-und-bin)
+   - [5.2 Projektkonfiguration: `adonisrc.ts`, `vite.config.ts`, `eslint.config.js`, `tsconfig.json`](#52-projektkonfiguration)
+   - [5.3 Startdateien: `start/`](#53-startdateien-start)
+   - [5.4 Middleware: `app/middleware/`](#54-middleware-appmiddleware)
+   - [5.5 Fehlerbehandlung: `app/exceptions/handler.ts`](#55-fehlerbehandlung-appexceptionshandlerts)
+   - [5.6 Controller: `app/controllers/`](#56-controller-appcontrollers)
+   - [5.7 Validatoren: `app/validators/`](#57-validatoren-appvalidators)
+   - [5.8 Models: `app/models/`](#58-models-appmodels)
+   - [5.9 Datenbank-Scripts: `database/`](#59-datenbank-scripts-database)
+   - [5.10 Konfiguration der Pakete: `config/`](#510-konfiguration-der-pakete-config)
+   - [5.11 Frontend-Script: `resources/js/app.js`](#511-frontend-script-resourcesjsappjs)
+   - [5.12 Tests: `tests/bootstrap.ts`](#512-tests-testsbootstrapts)
+   - [5.13 Generierte Dateien: `.adonisjs/server/`](#513-generierte-dateien-adonisjsserver)
+6. [Routen](#6-routen)
+7. [Datenbank: Tabellen und Beziehungen](#7-datenbank-tabellen-und-beziehungen)
+8. [Frontend: Views, Komponenten, CSS](#8-frontend-views-komponenten-css)
+9. [Sicherheit](#9-sicherheit)
+10. [Wichtige Befehle](#10-wichtige-befehle)
+11. [Was fehlt noch / nächste Schritte](#11-was-fehlt-noch--nächste-schritte)
 
 ---
 
 ## 1. Überblick
 
-**creativo** ist eine Plattform, auf der Nutzer kreative Arbeiten (Fotografie, Illustration, Design …) als Beiträge veröffentlichen. Andere Nutzer können Beiträge liken und kommentieren und einander folgen. Über Aktionen wird man per Benachrichtigung informiert.
+**creativo** ist eine Plattform für kreative Arbeiten wie Fotografie, Illustration oder Design. Nutzer veröffentlichen ihre Arbeiten als Beiträge. Andere Nutzer können Beiträge liken und kommentieren und einander folgen. Über solche Aktionen wird man per Benachrichtigung informiert.
 
 ### Technik
 
@@ -39,12 +51,50 @@ Diese Dokumentation beschreibt den aktuellen Stand des Codes: welche Technik ver
 | Validierung | **VineJS** | Formulareingaben prüfen |
 | Auth | `@adonisjs/auth` (Session-Guard) | Login per Session-Cookie |
 | Sicherheit | `@adonisjs/shield` | CSRF-Schutz, Security-Header |
+| Rate Limiting | `@adonisjs/limiter` | Login-Versuche begrenzen |
+| Datei-Speicher | `@adonisjs/drive` (Treiber `fs`) | Hochgeladene Bilder in `storage/` ablegen und unter `/uploads` ausliefern |
 | Frontend-Build | **Vite** | CSS/JS bündeln, Hot Reload |
 | Frontend-Interaktivität | **Alpine.js** | kleine Interaktionen (Theme-Umschalter, Alerts) |
 | Icons | `edge-iconify` + Lucide-Icons | `@svg('lucide:house')` in Templates |
 | Tests | **Japa** | Test-Runner (noch keine Tests geschrieben) |
 
-Die App ist eine **klassische, serverseitig gerenderte Web-App** (kein React/Vue). Der Server liefert fertiges HTML, Formulare werden per normalem POST abgeschickt.
+Die Pakete und Versionen stehen in der `package.json`:
+
+```json
+// package.json (Auszug)
+"engines": { "node": ">=24.0.0" },
+"dependencies": {
+  "@adonisjs/auth": "^10.1.0",
+  "@adonisjs/core": "^7.5.2",
+  "@adonisjs/drive": "^4.0.0",
+  "@adonisjs/limiter": "^3.0.1",
+  "@adonisjs/lucid": "^22.4.2",
+  "@adonisjs/session": "^8.1.0",
+  "@adonisjs/shield": "^9.0.0",
+  "@adonisjs/static": "^2.0.1",
+  "@adonisjs/vite": "^6.0.2",
+  "@vinejs/vine": "^4.4.0",
+  "better-sqlite3": "^13.0.3",
+  "edge-iconify": "^2.0.2",
+  "edge.js": "^6.5.1",
+  "luxon": "^3.7.2",
+  "reflect-metadata": "^0.2.2"
+},
+"devDependencies": {
+  "@iconify-json/lucide": "^1.2.136",
+  "@japa/runner": "^5.3.0",
+  "alpinejs": "^3.17.4",
+  "vite": "^8.3.0",
+  // …
+}
+```
+
+Die App ist eine **klassische, serverseitig gerenderte Web-App** ohne React oder Vue. Der Server liefert fertiges HTML, Formulare werden per normalem POST abgeschickt:
+
+```ts
+// app/controllers/posts_controller.ts – Controller rendert eine Edge-View zu HTML
+return view.render('pages/posts/create', { categories })
+```
 
 ---
 
@@ -52,24 +102,47 @@ Die App ist eine **klassische, serverseitig gerenderte Web-App** (kein React/Vue
 
 ```bash
 npm install                 # Abhängigkeiten installieren
-cp .env.example .env        # Umgebungsvariablen anlegen (nur beim ersten Mal)
-node ace generate:key       # APP_KEY in .env erzeugen (nur beim ersten Mal)
-node ace migration:run      # Tabellen anlegen
-node ace db:seed            # Startdaten (Kategorien) einfügen
+node ace migration:run      # Tabellen anlegen (bzw. neue Migrations nachziehen)
+node ace db:seed            # Startdaten (Kategorien) einfügen – nur bei leerer Datenbank
 npm run dev                 # Dev-Server mit Hot Reload starten
 ```
 
 Danach läuft die App unter **http://localhost:3333**.
 
-Die Datenbank ist eine einzelne Datei: `tmp/db.sqlite3`. Sie wird **nicht** ins Git eingecheckt (`tmp/*` steht in `.gitignore`), jedes Teammitglied hat also seine eigene lokale Datenbank. Wer die Datenbank komplett neu aufsetzen will:
+> **Achtung, Stand Git:** In der `.gitignore` sind die Zeilen für `tmp/*` und `.env` aktuell **auskommentiert**. Deshalb sind `.env` (inkl. `APP_KEY`) und die Datenbank `tmp/db.sqlite3` **im Repository eingecheckt**. Das heißt:
+> - Wer das Repo klont, hat schon eine `.env` und muss `node ace generate:key` nicht ausführen.
+> - Alle teilen sich denselben Datenbank-Stand aus Git. Lokale Änderungen an der DB erzeugen Git-Änderungen und können beim Mergen Konflikte geben (die Datei ist binär und lässt sich nicht zusammenführen).
+> - Siehe auch [Abschnitt 9](#9-sicherheit) und [Abschnitt 11](#11-was-fehlt-noch--nächste-schritte).
+>
+> ```gitignore
+> # .gitignore (Auszug)
+> # tmp/*
+> # !tmp/.gitkeep
+>
+> # Secrets
+> # .env
+> # .env.local
+> ```
+
+Datenbank komplett neu aufsetzen:
 
 ```bash
 node ace migration:fresh --seed   # ACHTUNG: löscht alle Tabellen und Daten
 ```
 
+Hochgeladene Bilder landen im Ordner `storage/` (Unterordner `avatars/` und `posts/`). Der Ordner ist in `config/drive.ts` festgelegt:
+
+```ts
+// config/drive.ts (Auszug)
+fs: services.fs({
+  location: app.makePath('storage'),
+  // …
+}),
+```
+
 ### Umgebungsvariablen (`.env`)
 
-Welche Variablen es gibt und welchen Typ sie haben, wird in [start/env.ts](../start/env.ts) geprüft. Fehlt eine, startet die App nicht.
+Welche Variablen es gibt und welchen Typ sie haben, prüft [start/env.ts](../start/env.ts). Fehlt eine Variable oder hat sie einen ungültigen Wert, startet die App nicht.
 
 | Variable | Beispiel | Bedeutung |
 |---|---|---|
@@ -78,17 +151,44 @@ Welche Variablen es gibt und welchen Typ sie haben, wird in [start/env.ts](../st
 | `HOST` | `localhost` | Host |
 | `NODE_ENV` | `development` | `development`, `production` oder `test` |
 | `LOG_LEVEL` | `info` | Wie viel geloggt wird |
-| `APP_KEY` | (geheim) | Schlüssel zum Verschlüsseln/Signieren von Cookies |
+| `APP_KEY` | (geheim) | Schlüssel zum Verschlüsseln und Signieren von Cookies |
 | `APP_URL` | `http://localhost:3333` | Basis-URL der App |
-| `SESSION_DRIVER` | `cookie` | Wo Sessions gespeichert werden |
+| `SESSION_DRIVER` | `cookie` | Wo Sessions gespeichert werden (`cookie`, `memory`, `database`) |
+| `LIMITER_STORE` | `database` | Wo der Limiter seine Zähler speichert (`database` = Tabelle `rate_limits`, `memory` = Arbeitsspeicher) |
+| `DRIVE_DISK` | `fs` | Welcher Datei-Speicher verwendet wird (aktuell nur `fs` = lokale Festplatte) |
+
+So sieht die `.env` aus (Schlüssel hier ersetzt):
+
+```bash
+# .env
+# Node
+TZ=UTC
+PORT=3333
+HOST=localhost
+NODE_ENV=development
+
+# App
+LOG_LEVEL=info
+APP_KEY=<geheim>
+APP_URL=http://${HOST}:${PORT}
+
+# Session
+SESSION_DRIVER=cookie
+LIMITER_STORE=database
+DRIVE_DISK=fs
+```
+
+`TZ` steht zwar in der `.env`, wird in `start/env.ts` aber nicht geprüft. Node.js liest die Variable selbst.
 
 ---
 
 ## 3. Ordnerstruktur
 
 ```
-├── adonisrc.ts              Zentrale AdonisJS-Konfiguration (Provider, Preloads, Tests)
 ├── ace.js                   Einstiegspunkt für die Kommandozeile (node ace …)
+├── adonisrc.ts              Zentrale AdonisJS-Konfiguration (Provider, Preloads, Tests)
+├── vite.config.ts           Konfiguration des Frontend-Builds
+├── eslint.config.js         Linter-Regeln
 ├── bin/                     Startskripte: server.ts, console.ts, test.ts
 ├── app/
 │   ├── controllers/         Controller: Logik hinter den Routen
@@ -103,31 +203,53 @@ Welche Variablen es gibt und welchen Typ sie haben, wird in [start/env.ts](../st
 │   ├── schema.ts            AUTOMATISCH GENERIERT: Spalten aller Tabellen
 │   └── schema_rules.ts      Regeln für die Schema-Generierung (aktuell leer)
 ├── resources/
-│   ├── css/app.css          Gesamtes Styling
+│   ├── css/                 app.css (Basis) + layout.css + auth.css
 │   ├── js/app.js            Alpine.js-Komponenten
 │   └── views/               Edge-Templates (Seiten, Layouts, Komponenten)
 ├── start/
 │   ├── routes.ts            Alle Routen
 │   ├── kernel.ts            Middleware-Registrierung
 │   ├── env.ts               Prüfung der Umgebungsvariablen
+│   ├── limiter.ts           Vorlage für Rate-Limit-Middleware (aktuell ungenutzt)
 │   ├── validator.ts         Globale VineJS-Einstellungen
 │   └── view.ts              Edge-Plugins (Icons)
+├── storage/                 Hochgeladene Dateien (avatars/, posts/)
 ├── tests/bootstrap.ts       Test-Setup (Japa)
-├── tmp/                     Lokale SQLite-Datenbank (nicht im Git)
+├── tmp/                     SQLite-Datenbank db.sqlite3
 └── .adonisjs/               Von AdonisJS generierte Dateien (z. B. Controller-Index)
 ```
 
 ### Import-Aliase
 
-In `package.json` sind Kurzpfade definiert, damit man keine langen relativen Pfade schreiben muss:
+In `package.json` (Feld `imports`) sind Kurzpfade definiert, damit man keine langen relativen Pfade schreiben muss:
+
+```json
+// package.json (Auszug)
+"imports": {
+  "#controllers/*": "./app/controllers/*.js",
+  "#exceptions/*": "./app/exceptions/*.js",
+  "#models/*": "./app/models/*.js",
+  "#generated/*": "./.adonisjs/server/*.js",
+  "#middleware/*": "./app/middleware/*.js",
+  "#validators/*": "./app/validators/*.js",
+  "#database/*": "./database/*.js",
+  "#start/*": "./start/*.js",
+  "#config/*": "./config/*.js",
+  // …
+}
+```
+
+Verwendet werden sie so:
 
 ```ts
 import User from '#models/user'               // → app/models/user.ts
 import { signupValidator } from '#validators/user'
 import { UserSchema } from '#database/schema'
 import { middleware } from '#start/kernel'
-import { controllers } from '#generated/controllers'  // → .adonisjs/server/controllers
+import { controllers } from '#generated/controllers'  // → .adonisjs/server/controllers.ts
 ```
+
+Im Alias steht die Endung `.js`, gemeint sind die `.ts`-Dateien. Node.js übersetzt das beim Ausführen automatisch.
 
 ---
 
@@ -137,33 +259,2098 @@ Am Beispiel „Nutzer schickt das Registrierungsformular ab“:
 
 ```
 Browser  ──POST /signup──►  Server-Middleware  ──►  Router-Middleware  ──►  Route-Middleware  ──►  Controller  ──►  Antwort
-                            (static, vite)          (bodyparser,           (guest)                NewAccount
-                                                     session, shield,                             .store()
+                            (container bindings,    (bodyparser,           (guest)                NewAccount
+                             static, vite)           session, shield,                             .store()
                                                      auth init,
                                                      silent auth)
 ```
 
-1. **Server-Middleware** ([start/kernel.ts](../start/kernel.ts)) läuft bei *jeder* Anfrage:
-   - `container_bindings_middleware`: stellt `HttpContext` und Logger für Dependency Injection bereit.
-   - `static_middleware`: liefert Dateien aus `public/` aus.
-   - `vite_middleware`: liefert im Dev-Modus CSS/JS über Vite aus.
-2. **Router-Middleware** läuft bei jeder Anfrage, für die eine Route existiert:
-   - `bodyparser`: liest Formulardaten/JSON aus dem Request.
-   - `session`: lädt die Session (Cookie).
-   - `shield`: prüft das CSRF-Token und setzt Security-Header.
-   - `initialize_auth_middleware`: stellt `ctx.auth` bereit.
-   - `silent_auth_middleware`: prüft, ob jemand eingeloggt ist (ohne umzuleiten). Dadurch ist `auth.user` in allen Templates verfügbar.
-3. **Benannte Middleware** wird an einzelne Routen gehängt:
-   - `guest`: nur für **nicht** eingeloggte Nutzer. Eingeloggte werden auf `/` umgeleitet.
-   - `auth`: nur für eingeloggte Nutzer. Alle anderen werden auf `/login` umgeleitet.
-4. Der **Controller** macht die eigentliche Arbeit und gibt eine Antwort zurück (HTML rendern oder umleiten).
-5. Tritt ein Fehler auf, kümmert sich [app/exceptions/handler.ts](../app/exceptions/handler.ts) darum: Im Dev-Modus gibt es eine detaillierte Fehlerseite, in Produktion die Seiten `pages/errors/not_found` (404) bzw. `pages/errors/server_error` (500).
+1. **Server-Middleware** läuft bei *jeder* Anfrage, auch wenn es keine passende Route gibt.
+2. **Router-Middleware** läuft bei jeder Anfrage, für die eine Route existiert.
+3. **Benannte Middleware** (`guest`, `auth`) hängt nur an bestimmten Routen.
+4. Der **Controller** macht die eigentliche Arbeit und gibt eine Antwort zurück. Entweder rendert er HTML oder er leitet weiter.
+5. Tritt ein Fehler auf, kümmert sich der **Exception-Handler** darum.
+
+Die Schritte 1, 2 und 5 sind in `start/kernel.ts` registriert:
+
+```ts
+// start/kernel.ts (Auszug)
+server.errorHandler(() => import('#exceptions/handler'))          // 5. Fehler
+
+server.use([                                                      // 1. Server-Middleware
+  () => import('#middleware/container_bindings_middleware'),
+  () => import('@adonisjs/static/static_middleware'),
+  () => import('@adonisjs/vite/vite_middleware'),
+])
+
+router.use([                                                      // 2. Router-Middleware
+  () => import('@adonisjs/core/bodyparser_middleware'),
+  () => import('@adonisjs/session/session_middleware'),
+  () => import('@adonisjs/shield/shield_middleware'),
+  () => import('@adonisjs/auth/initialize_auth_middleware'),
+  () => import('#middleware/silent_auth_middleware'),
+])
+```
+
+Schritte 3 und 4 stehen in `start/routes.ts`:
+
+```ts
+// start/routes.ts (Auszug)
+router
+  .group(() => {
+    router.post('signup', [controllers.NewAccount, 'store'])      // 4. Controller
+    // …
+  })
+  .use(middleware.guest())                                        // 3. benannte Middleware
+```
+
+Welche Datei welchen Schritt erledigt, steht in [5.3 `start/kernel.ts`](#startkernelts), [5.4 Middleware](#54-middleware-appmiddleware) und [5.5 Fehlerbehandlung](#55-fehlerbehandlung-appexceptionshandlerts).
 
 ---
 
-## 5. Routen
+## 5. Alle Scripts im Einzelnen
 
-Definiert in [start/routes.ts](../start/routes.ts):
+### 5.1 Einstiegspunkte: `ace.js` und `bin/`
+
+Node.js kann TypeScript nicht direkt ausführen. Deshalb gibt es kleine Startdateien, die TypeScript vorbereiten und dann die App hochfahren.
+
+#### [`ace.js`](../ace.js)
+
+Wird bei **jedem** `node ace …`-Befehl ausgeführt.
+
+1. `import '@poppinss/ts-exec'` registriert einen Hook, damit Node `.ts`-Dateien laden kann.
+2. Danach wird `bin/console.ts` importiert, das die eigentliche Kommandozeile startet.
+
+```js
+// ace.js
+/*
+| DO NOT MODIFY THIS FILE AS IT WILL BE OVERRIDDEN DURING THE BUILD
+| PROCESS.
+*/
+
+/**
+ * Register hook to process TypeScript files using ts-node
+ */
+import '@poppinss/ts-exec'
+
+/**
+ * Import ace console entrypoint
+ */
+await import('./bin/console.js')
+```
+
+Die Datei ist die einzige JavaScript-Datei im Projekt und **darf nicht verändert werden**. Beim Production-Build wird sie überschrieben (siehe Kommentar oben in der Datei).
+
+#### [`bin/console.ts`](../bin/console.ts)
+
+Startet die **Kommandozeile Ace**, also `node ace migration:run`, `node ace make:controller` usw.
+
+- `APP_ROOT` ist der Projektordner. Daraus löst AdonisJS alle Pfade auf.
+- `IMPORTER` lädt Dateien relativ zum Projektordner.
+
+```ts
+// bin/console.ts (Auszug)
+const APP_ROOT = new URL('../', import.meta.url)
+
+const IMPORTER = (filePath: string) => {
+  if (filePath.startsWith('./') || filePath.startsWith('../')) {
+    return import(new URL(filePath, APP_ROOT).href)
+  }
+  return import(filePath)
+}
+```
+
+- `Ignitor` ist der „Zündschlüssel“ von AdonisJS. Er bootet die App:
+  - `app.booting(...)` lädt vorher `#start/env`, damit die Umgebungsvariablen geprüft sind.
+  - `SIGTERM` (und bei PM2 auch `SIGINT`) beendet die App sauber.
+  - `.ace().handle(process.argv.splice(2))` führt den Befehl aus, der hinter `node ace` steht.
+- Bei einem Fehler wird er formatiert ausgegeben (`prettyPrintError`), und der Prozess endet mit Exit-Code 1.
+
+```ts
+// bin/console.ts (Auszug)
+new Ignitor(APP_ROOT, { importer: IMPORTER })
+  .tap((app) => {
+    app.booting(async () => {
+      await import('#start/env')
+    })
+    app.listen('SIGTERM', () => app.terminate())
+    app.listenIf(app.managedByPm2, 'SIGINT', () => app.terminate())
+  })
+  .ace()
+  .handle(process.argv.splice(2))
+  .catch((error) => {
+    process.exitCode = 1
+    prettyPrintError(error)
+  })
+```
+
+Die meisten Befehle booten die App nicht vollständig. Nur Befehle, die die App brauchen (z. B. Migrations), starten Provider und Datenbank. So steht es auch im Kopfkommentar der Datei:
+
+```ts
+// bin/console.ts
+| Commands do not boot the application, unless the currently running command
+| has "options.startApp" flag set to true.
+```
+
+#### [`bin/server.ts`](../bin/server.ts)
+
+Startet den **HTTP-Server**. Aufbau wie `console.ts`, nur am Ende `.httpServer().start()` statt `.ace()`. Danach werden Provider, Preloads (`start/routes.ts`, `start/kernel.ts`, …) geladen, und der Server lauscht auf `HOST:PORT`.
+
+```ts
+// bin/server.ts (Auszug)
+new Ignitor(APP_ROOT, { importer: IMPORTER })
+  .tap((app) => {
+    // … wie in console.ts
+  })
+  .httpServer()
+  .start()
+  .catch((error) => {
+    process.exitCode = 1
+    prettyPrintError(error)
+  })
+```
+
+- `npm run dev` → `node ace serve --hmr` startet diese Datei und startet sie bei Codeänderungen neu (Hot Module Reload).
+- `npm start` → `node bin/server.js` startet den fertigen Production-Build.
+
+```json
+// package.json (Auszug)
+"scripts": {
+  "start": "node bin/server.js",
+  "dev": "node ace serve --hmr",
+  // …
+}
+```
+
+#### [`bin/test.ts`](../bin/test.ts)
+
+Startet den **Test-Runner Japa**.
+
+1. Setzt `NODE_ENV = 'test'`, damit z. B. Session und Limiter im Testmodus laufen.
+2. Bootet die App mit `.testRunner()`.
+3. Lädt `tests/bootstrap.ts` (Plugins und Hooks) und verbindet es mit den Test-Suites aus `adonisrc.ts`.
+4. Liest CLI-Argumente wie `--files` oder `--tests` (`processCLIArgs`).
+5. Nach allen Tests wird die App beendet (`teardown` + `app.terminate()`).
+
+```ts
+// bin/test.ts (Auszug)
+process.env.NODE_ENV = 'test'                                       // 1.
+
+// …
+new Ignitor(APP_ROOT, { importer: IMPORTER })
+  .tap((app) => { /* … wie in console.ts */ })
+  .testRunner()                                                     // 2.
+  .configure(async (app) => {
+    const { runnerHooks, ...config } = await import('../tests/bootstrap.js')  // 3.
+
+    processCLIArgs(process.argv.splice(2))                          // 4.
+    configure({
+      ...app.rcFile.tests,                                          // Suites aus adonisrc.ts
+      ...config,
+      ...{
+        setup: runnerHooks.setup,
+        teardown: runnerHooks.teardown.concat([() => app.terminate()]),  // 5.
+      },
+    })
+  })
+  .run(() => run())
+```
+
+Aufruf über `npm test` bzw. `node ace test`.
+
+---
+
+### 5.2 Projektkonfiguration
+
+#### [`adonisrc.ts`](../adonisrc.ts)
+
+Die **zentrale Konfiguration** von AdonisJS. Sie legt fest, was beim Start geladen wird.
+
+| Bereich | Inhalt |
+|---|---|
+| `commands` | Welche Ace-Befehle verfügbar sind: Kernbefehle, Lucid (`migration:*`, `db:seed`, `make:model`), Session |
+| `providers` | Pakete, die beim Start registriert werden: App, Hash, REPL (nur in `repl`/`test`), VineJS, Edge, Session, Vite, Shield, Static, Lucid, Auth, **Limiter**, **Drive** |
+| `preloads` | Dateien, die beim Start einmal ausgeführt werden: `start/routes`, `start/kernel`, `start/validator`, `start/view` |
+| `tests.suites` | Drei Suites: `unit` (`tests/unit/**/*.spec.ts`, 2 s Timeout), `functional` (30 s), `browser` (300 s) |
+| `metaFiles` | Dateien, die mit in den Build kopiert werden: Edge-Templates und `public/**`. Änderungen daran starten den Server **nicht** neu. |
+| `hooks.init` | `indexEntities()` erzeugt beim Start `.adonisjs/server/controllers.ts` (siehe 5.13) |
+| `hooks.buildStarting` | Vite-Build-Hook: baut beim `npm run build` auch CSS/JS |
+
+`commands`, `providers` und `preloads`:
+
+```ts
+// adonisrc.ts (Auszug)
+commands: [
+  () => import('@adonisjs/core/commands'),
+  () => import('@adonisjs/lucid/commands'),
+  () => import('@adonisjs/session/commands'),
+],
+
+providers: [
+  () => import('@adonisjs/core/providers/app_provider'),
+  () => import('@adonisjs/core/providers/hash_provider'),
+  {
+    file: () => import('@adonisjs/core/providers/repl_provider'),
+    environment: ['repl', 'test'],
+  },
+  () => import('@adonisjs/core/providers/vinejs_provider'),
+  () => import('@adonisjs/core/providers/edge_provider'),
+  () => import('@adonisjs/session/session_provider'),
+  () => import('@adonisjs/vite/vite_provider'),
+  () => import('@adonisjs/shield/shield_provider'),
+  () => import('@adonisjs/static/static_provider'),
+  () => import('@adonisjs/lucid/database_provider'),
+  () => import('@adonisjs/auth/auth_provider'),
+  () => import('@adonisjs/limiter/limiter_provider'),
+  () => import('@adonisjs/drive/drive_provider')
+],
+
+preloads: [
+  () => import('#start/routes'),
+  () => import('#start/kernel'),
+  () => import('#start/validator'),
+  () => import('#start/view'),
+],
+```
+
+`tests`, `metaFiles` und `hooks`:
+
+```ts
+// adonisrc.ts (Auszug)
+tests: {
+  suites: [
+    { files: ['tests/unit/**/*.spec.ts'], name: 'unit', timeout: 2000 },
+    { files: ['tests/functional/**/*.spec.ts'], name: 'functional', timeout: 30000 },
+    { files: ['tests/browser/**/*.spec.ts'], name: 'browser', timeout: 300000 },
+  ],
+  forceExit: false,
+},
+
+metaFiles: [
+  { pattern: 'resources/views/**/*.edge', reloadServer: false },
+  { pattern: 'public/**', reloadServer: false },
+],
+
+hooks: {
+  init: [indexEntities()],
+  buildStarting: [() => import('@adonisjs/vite/build_hook')],
+},
+```
+
+Wer ein neues Paket mit `node ace add <paket>` installiert, bekommt hier automatisch einen neuen Provider eingetragen. So sind z. B. Limiter und Drive in die Liste gekommen.
+
+#### [`vite.config.ts`](../vite.config.ts)
+
+Konfiguriert den **Frontend-Build**.
+
+- `entryPoints`: `resources/css/app.css` und `resources/js/app.js`. Jeder Einstiegspunkt ergibt ein eigenes Bundle. Im Layout werden sie mit `@vite([...])` eingebunden.
+- `reload`: Ändert sich eine `.edge`-Datei, lädt der Browser automatisch neu.
+- `server.watch.ignored`: `storage/` und `tmp/` werden nicht beobachtet. Sonst würde z. B. jeder Bild-Upload oder jede DB-Änderung ein Neuladen auslösen.
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  plugins: [
+    adonisjs({
+      entryPoints: ['resources/css/app.css', 'resources/js/app.js'],
+      reload: ['resources/views/**/*.edge'],
+    }),
+  ],
+
+  server: {
+    watch: {
+      ignored: ['**/storage/**', '**/tmp/**'],
+    },
+  },
+})
+```
+
+Eingebunden werden die Bundles im Layout:
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+@vite(['resources/css/app.css', 'resources/js/app.js'])
+```
+
+#### [`eslint.config.js`](../eslint.config.js)
+
+Übernimmt die Standard-Lint-Regeln von AdonisJS (`configApp()` aus `@adonisjs/eslint-config`). Ausführen mit `npm run lint`.
+
+```js
+// eslint.config.js
+import { configApp } from '@adonisjs/eslint-config'
+export default configApp()
+```
+
+#### `tsconfig.json`
+
+TypeScript-Einstellungen. Übernimmt die Vorgaben von AdonisJS und legt fest, dass der Build in `build/` landet. `npm run typecheck` prüft damit alle Typen, ohne etwas zu erzeugen (`tsc --noEmit`).
+
+```json
+// tsconfig.json
+{
+  "extends": "@adonisjs/tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build"
+  }
+}
+```
+
+#### `package.json` – npm-Scripts
+
+| Script | Befehl | Wirkung |
+|---|---|---|
+| `dev` | `node ace serve --hmr` | Dev-Server mit Hot Reload |
+| `build` | `node ace build` | Production-Build nach `build/` |
+| `start` | `node bin/server.js` | Production-Build starten (im `build/`-Ordner) |
+| `test` | `node ace test` | Tests ausführen |
+| `lint` | `eslint .` | Code-Stil prüfen |
+| `format` | `prettier --write .` | Code automatisch formatieren |
+| `typecheck` | `tsc --noEmit` | TypeScript-Fehler finden |
+
+```json
+// package.json (Auszug)
+"scripts": {
+  "start": "node bin/server.js",
+  "build": "node ace build",
+  "dev": "node ace serve --hmr",
+  "test": "node ace test",
+  "lint": "eslint .",
+  "format": "prettier --write .",
+  "typecheck": "tsc --noEmit"
+},
+```
+
+---
+
+### 5.3 Startdateien: `start/`
+
+Diese Dateien werden beim Start einmal ausgeführt (als `preloads` in `adonisrc.ts` bzw. von anderen Dateien importiert).
+
+#### [`start/env.ts`](../start/env.ts)
+
+Liest die `.env` und **prüft jede Variable** gegen ein Schema (`Env.schema.number()`, `.enum([...])`, `.secret()` …). Werte werden dabei in den richtigen Typ umgewandelt, z. B. `PORT` in eine Zahl.
+
+```ts
+// start/env.ts
+export default await Env.create(new URL('../', import.meta.url), {
+  // Node
+  NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
+  PORT: Env.schema.number(),
+  HOST: Env.schema.string({ format: 'host' }),
+  LOG_LEVEL: Env.schema.string(),
+
+  // App
+  APP_KEY: Env.schema.secret(),
+  APP_URL: Env.schema.string({ format: 'url', tld: false }),
+
+  // Session
+  SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
+
+  LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
+
+  DRIVE_DISK: Env.schema.enum(['fs'] as const)
+})
+```
+
+Im Code liest man Variablen immer über diesen Service, nie über `process.env`:
+
+```ts
+// config/drive.ts
+import env from '#start/env'
+default: env.get('DRIVE_DISK'), // 'fs' – mit Typ, geprüft
+```
+
+Wer eine neue Variable braucht, muss sie **hier** und in der `.env` eintragen.
+
+#### [`start/kernel.ts`](../start/kernel.ts)
+
+Registriert **Fehlerbehandlung und Middleware**.
+
+- `server.errorHandler(...)` → `app/exceptions/handler.ts`
+
+```ts
+// start/kernel.ts
+server.errorHandler(() => import('#exceptions/handler'))
+```
+
+- `server.use([...])`, **Server-Middleware** für jede Anfrage:
+  1. `container_bindings_middleware` (siehe 5.4)
+  2. `static_middleware`: liefert Dateien aus `public/` aus
+  3. `vite_middleware`: liefert im Dev-Modus CSS/JS über Vite aus
+
+```ts
+// start/kernel.ts
+server.use([
+  () => import('#middleware/container_bindings_middleware'),
+  () => import('@adonisjs/static/static_middleware'),
+  () => import('@adonisjs/vite/vite_middleware'),
+])
+```
+
+- `router.use([...])`, **Router-Middleware** für jede Anfrage mit passender Route:
+  1. `bodyparser`: liest Formulardaten, JSON und Datei-Uploads
+  2. `session`: lädt die Session aus dem Cookie
+  3. `shield`: prüft das CSRF-Token, setzt Security-Header
+  4. `initialize_auth_middleware`: stellt `ctx.auth` bereit
+  5. `silent_auth_middleware` (siehe 5.4)
+
+```ts
+// start/kernel.ts
+router.use([
+  () => import('@adonisjs/core/bodyparser_middleware'),
+  () => import('@adonisjs/session/session_middleware'),
+  () => import('@adonisjs/shield/shield_middleware'),
+  () => import('@adonisjs/auth/initialize_auth_middleware'),
+  () => import('#middleware/silent_auth_middleware'),
+])
+```
+
+- `router.named({...})`, **benannte Middleware** zum Anhängen an Routen: `guest` und `auth`. Exportiert als `middleware`, damit `routes.ts` sie verwenden kann.
+
+```ts
+// start/kernel.ts
+export const middleware = router.named({
+  guest: () => import('#middleware/guest_middleware'),
+  auth: () => import('#middleware/auth_middleware'),
+})
+```
+
+Die Reihenfolge ist wichtig. Z. B. braucht `shield` die Session, und `silent_auth` braucht `ctx.auth`.
+
+#### [`start/routes.ts`](../start/routes.ts)
+
+Definiert **alle URLs** der App. Die vollständige Liste steht in [Abschnitt 6](#6-routen).
+
+- `router.on('/').render('pages/home')` rendert eine View direkt, ohne Controller.
+
+```ts
+// start/routes.ts
+router.on('/').render('pages/home').as('home')
+```
+
+- `router.group(() => {...}).use(middleware.guest())` hängt eine Middleware an alle Routen der Gruppe.
+
+```ts
+// start/routes.ts
+router
+  .group(() => {
+    router.get('signup', [controllers.NewAccount, 'create'])
+    router.post('signup', [controllers.NewAccount, 'store'])
+
+    router.get('login', [controllers.Session, 'create'])
+    router.post('login', [controllers.Session, 'store'])
+  })
+  .use(middleware.guest())
+```
+
+- `[controllers.Posts, 'store']` heißt: Methode `store` im `PostsController`. `controllers` kommt aus der generierten Datei `#generated/controllers`. Die Controller werden erst beim ersten Aufruf geladen (Lazy Loading).
+- `.as('posts.store')` setzt den Routennamen. Ohne `.as()` bildet AdonisJS den Namen selbst (`NewAccountController` + `store` → `new_account.store`).
+
+```ts
+// start/routes.ts
+import { controllers } from '#generated/controllers'
+// …
+router.post('posts', [controllers.Posts, 'store']).as('posts.store')   // Name selbst gesetzt
+router.post('signup', [controllers.NewAccount, 'store'])               // Name automatisch: new_account.store
+```
+
+#### [`start/limiter.ts`](../start/limiter.ts)
+
+Definiert eine **Rate-Limit-Middleware** `throttle`: höchstens 10 Anfragen pro Minute. Sie ist eine Vorlage, die bei der Installation von `@adonisjs/limiter` erzeugt wurde. **Sie wird aktuell nirgends verwendet** und ist auch nicht in `adonisrc.ts` als Preload eingetragen. Die Begrenzung der Login-Versuche läuft stattdessen direkt im `SessionController` (siehe 5.6).
+
+```ts
+// start/limiter.ts
+import limiter from '@adonisjs/limiter/services/main'
+
+export const throttle = limiter.define('global', () => {
+  return limiter.allowRequests(10).every('1 minute')
+})
+```
+
+Verwenden könnte man sie so:
+
+```ts
+import { throttle } from '#start/limiter'
+router.post('posts', [controllers.Posts, 'store']).use(throttle)
+```
+
+#### [`start/validator.ts`](../start/validator.ts)
+
+Globale Einstellung für VineJS: Datumswerte werden nach der Validierung als **Luxon-`DateTime`** statt als JavaScript-`Date` zurückgegeben. Lucid-Models arbeiten mit Luxon, so passen beide zusammen. Der `declare module`-Block sorgt dafür, dass TypeScript den richtigen Typ kennt.
+
+```ts
+// start/validator.ts
+import { DateTime } from 'luxon'
+import { VineDate } from '@vinejs/vine'
+
+declare module '@vinejs/vine/types' {
+  interface VineGlobalTransforms {
+    date: DateTime
+  }
+}
+
+VineDate.transform((value) => DateTime.fromJSDate(value))
+```
+
+#### [`start/view.ts`](../start/view.ts)
+
+Richtet **Icons in Edge** ein:
+
+- `edge.use(edgeIconify)` aktiviert den Tag `@svg(...)`.
+- `addCollection(lucideIcons)` lädt alle Lucide-Icons.
+
+```ts
+// start/view.ts
+import edge from 'edge.js'
+import { addCollection, edgeIconify } from 'edge-iconify'
+import lucideIcons from '@iconify-json/lucide/icons.json' with { type: 'json' }
+
+edge.use(edgeIconify)
+addCollection(lucideIcons)
+```
+
+Danach kann jedes Template `@svg(...)` verwenden. Das SVG wird direkt ins HTML geschrieben, es muss also keine Icon-Datei geladen werden:
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+@svg('lucide:log-out', { width: 15, height: 15 })
+```
+
+---
+
+### 5.4 Middleware: `app/middleware/`
+
+Middleware sind Funktionen, die **vor dem Controller** laufen. Jede hat eine Methode `handle(ctx, next)`. Ruft sie `next()` auf, geht die Anfrage weiter. Gibt sie selbst eine Antwort zurück (z. B. Weiterleitung), endet die Anfrage dort.
+
+#### [`container_bindings_middleware.ts`](../app/middleware/container_bindings_middleware.ts)
+
+Bindet `HttpContext` und `Logger` an die aktuelle Anfrage. Dadurch kann man sie per Dependency Injection in Klassen anfordern (`@inject()`), ohne `ctx` durchzureichen. Wird aktuell im Projekt nicht direkt genutzt, schadet aber nicht.
+
+```ts
+// app/middleware/container_bindings_middleware.ts
+export default class ContainerBindingsMiddleware {
+  handle(ctx: HttpContext, next: NextFn) {
+    ctx.containerResolver.bindValue(HttpContext, ctx)
+    ctx.containerResolver.bindValue(Logger, ctx.logger)
+
+    return next()
+  }
+}
+```
+
+#### [`silent_auth_middleware.ts`](../app/middleware/silent_auth_middleware.ts)
+
+Ruft `ctx.auth.check()` auf: Ist jemand eingeloggt, wird der User geladen. Ist niemand eingeloggt, passiert **nichts**, es gibt keine Weiterleitung. So ist `auth.user` auf **jeder** Seite verfügbar, z. B. für den Header auf der Startseite.
+
+```ts
+// app/middleware/silent_auth_middleware.ts
+export default class SilentAuthMiddleware {
+  async handle(ctx: HttpContext, next: NextFn) {
+    await ctx.auth.check()
+
+    return next()
+  }
+}
+```
+
+Genutzt wird das z. B. im Layout der Startseite:
+
+```edge
+{{-- resources/views/components/layouts/marketing.edge --}}
+@if(auth?.user)
+  @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
+    Dashboard
+  @end
+@else
+  {{-- … Links zu Login und Registrierung --}}
+@end
+```
+
+#### [`auth_middleware.ts`](../app/middleware/auth_middleware.ts)
+
+Schützt Routen, die nur eingeloggte Nutzer sehen dürfen. `authenticateUsing(...)` prüft die Session. Ist niemand eingeloggt, wird auf **`/login`** umgeleitet (`redirectTo`). Über `options.guards` könnte man andere Guards angeben, es gibt aber nur `web`.
+
+```ts
+// app/middleware/auth_middleware.ts
+export default class AuthMiddleware {
+  redirectTo = '/login'
+
+  async handle(
+    ctx: HttpContext,
+    next: NextFn,
+    options: {
+      guards?: (keyof Authenticators)[]
+    } = {}
+  ) {
+    await ctx.auth.authenticateUsing(options.guards, { loginRoute: this.redirectTo })
+    return next()
+  }
+}
+```
+
+#### [`guest_middleware.ts`](../app/middleware/guest_middleware.ts)
+
+Das Gegenstück: für Seiten, die nur **nicht** eingeloggte Nutzer sehen sollen (Login, Registrierung). Ist jemand eingeloggt, wird er auf **`/`** umgeleitet. `session.reflash()` sorgt dafür, dass Flash-Meldungen die Weiterleitung überleben.
+
+```ts
+// app/middleware/guest_middleware.ts
+export default class GuestMiddleware {
+  redirectTo = '/'
+
+  async handle(
+    ctx: HttpContext,
+    next: NextFn,
+    options: { guards?: (keyof Authenticators)[] } = {}
+  ) {
+    for (let guard of options.guards || [ctx.auth.defaultGuard]) {
+      if (await ctx.auth.use(guard).check()) {
+        ctx.session.reflash()
+        return ctx.response.redirect(this.redirectTo, true)
+      }
+    }
+
+    return next()
+  }
+}
+```
+
+---
+
+### 5.5 Fehlerbehandlung: [`app/exceptions/handler.ts`](../app/exceptions/handler.ts)
+
+Jeder Fehler, der in Middleware oder Controller geworfen und nicht abgefangen wird, landet hier.
+
+- `debug = !app.inProduction`: Im Dev-Modus gibt es eine ausführliche Fehlerseite mit Stacktrace.
+- `renderStatusPages = app.inProduction`: Nur in Produktion werden eigene Fehlerseiten angezeigt:
+  - `404` → `pages/errors/not_found.edge`
+  - `500..599` → `pages/errors/server_error.edge`
+
+```ts
+// app/exceptions/handler.ts
+export default class HttpExceptionHandler extends ExceptionHandler {
+  protected debug = !app.inProduction
+
+  protected renderStatusPages = app.inProduction
+
+  protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
+    '404': (error, { view }) => {
+      return view.render('pages/errors/not_found', { error })
+    },
+    '500..599': (error, { view }) => {
+      return view.render('pages/errors/server_error', { error })
+    },
+  }
+  // …
+}
+```
+
+- `handle()` erzeugt die Antwort, `report()` schreibt den Fehler ins Log. Beide rufen aktuell nur das Standardverhalten auf (`super`).
+
+```ts
+// app/exceptions/handler.ts
+async handle(error: unknown, ctx: HttpContext) {
+  return super.handle(error, ctx)
+}
+
+async report(error: unknown, ctx: HttpContext) {
+  return super.report(error, ctx)
+}
+```
+
+Validierungsfehler werden hier ebenfalls behandelt: Bei Formularen leitet AdonisJS zurück und legt die Fehler in die Session (`flashMessages`). Im Template werden sie dann so ausgelesen:
+
+```edge
+{{-- resources/views/components/field/root.edge --}}
+errors: flashMessages.get('inputErrorsBag', {})[fieldKey],
+hasErrors: fieldKey in flashMessages.get('inputErrorsBag', {}),
+```
+
+---
+
+### 5.6 Controller: `app/controllers/`
+
+Controller enthalten die Logik hinter den Routen. Jede Methode bekommt den `HttpContext` (z. B. `request`, `response`, `auth`, `session`, `view`) und gibt eine Antwort zurück. Man holt sich per Destructuring nur die Teile, die man braucht:
+
+```ts
+// app/controllers/profile_controller.ts
+async update({ auth, request, response, session }: HttpContext) {
+```
+
+**Wichtig:** Jede Datei in diesem Ordner wird automatisch in `#generated/controllers` aufgenommen (siehe 5.13). Eine leere oder fehlerhafte Datei verhindert den Start der App.
+
+#### [`new_account_controller.ts`](../app/controllers/new_account_controller.ts): Registrierung
+
+| Methode | Route | Was passiert |
+|---|---|---|
+| `create` | `GET /signup` | rendert `pages/auth/signup` |
+| `store` | `POST /signup` | prüft mit `signupValidator`, legt den User an, loggt ihn ein, leitet auf `/dashboard` weiter |
+
+Ablauf von `store`:
+
+1. `request.validateUsing(signupValidator)` prüft Anzeigename, E-Mail und Passwort (siehe 5.7). Bei Fehlern geht es automatisch zurück zum Formular. Die alten Eingaben bleiben erhalten (außer Passwörtern).
+2. `User.create({ displayName, email, password })` legt den User an. Das Passwort wird dabei automatisch gehasht (`withAuthFinder` im Model).
+3. `auth.use('web').login(user)` loggt den neuen User direkt ein.
+
+```ts
+// app/controllers/new_account_controller.ts
+export default class NewAccountController {
+  async create({ view }: HttpContext) {
+    return view.render('pages/auth/signup')
+  }
+
+  async store({ request, response, auth }: HttpContext) {
+    const { displayName, email, password } = await request.validateUsing(signupValidator)  // 1.
+    const user = await User.create({ displayName, email, password })                       // 2.
+
+    await auth.use('web').login(user)                                                      // 3.
+    return response.redirect().toRoute('dashboard')
+  }
+}
+```
+
+#### [`session_controller.ts`](../app/controllers/session_controller.ts): Login und Logout
+
+| Methode | Route | Was passiert |
+|---|---|---|
+| `create` | `GET /login` | rendert `pages/auth/login` |
+| `store` | `POST /login` | prüft E-Mail/Passwort mit Begrenzung der Fehlversuche, loggt ein, leitet auf `/dashboard` weiter |
+| `destroy` | `POST /logout` | beendet die Session, leitet auf `/login` weiter |
+
+**Begrenzung der Login-Versuche** in `store`:
+
+1. `loginValidator` prüft, dass E-Mail und Passwort vorhanden sind.
+2. `limiter.use({ requests: 5, duration: '1 min', blockDuration: '15 mins' })` legt die Regel fest: **5 Fehlversuche pro Minute**, danach **15 Minuten gesperrt**.
+3. Der Schlüssel `login_<IP>_<E-Mail>` bestimmt, wer gezählt wird. Gezählt wird pro Kombination aus IP-Adresse und E-Mail.
+4. `loginLimiter.penalize(key, () => User.verifyCredentials(email, password))` führt die Prüfung aus. **Nur Fehlversuche** zählen, also Fälle, in denen die Funktion einen Fehler wirft. Das Ergebnis ist ein Paar `[error, user]`.
+5. Ist der Fehler `E_TOO_MANY_REQUESTS`, erscheint die Flash-Meldung „Zu viele Fehlversuche. Bitte warte 15 Minuten.“ Andere Fehler (falsches Passwort) werden weitergeworfen, und AdonisJS zeigt die normale Fehlermeldung am Formular.
+6. Die Zähler stehen in der Tabelle `rate_limits` (weil `LIMITER_STORE=database`).
+
+```ts
+// app/controllers/session_controller.ts
+async store({ request, auth, response, session }: HttpContext) {
+  const { email, password } = await request.validateUsing(loginValidator)        // 1.
+
+  const loginLimiter = limiter.use({                                             // 2.
+    requests: 5,
+    duration: '1 min',
+    blockDuration: '15 mins',
+  })
+
+  const key = `login_${request.ip()}_${email}`                                   // 3.
+
+  const [error, user] = await loginLimiter.penalize(key, () =>                   // 4.
+    User.verifyCredentials(email, password)
+  )
+
+  if (error) {                                                                   // 5.
+    if (error instanceof errors.E_TOO_MANY_REQUESTS) {
+      session.flash('error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.')
+      return response.redirect().back()
+    }
+    throw error
+  }
+
+  await auth.use('web').login(user!)
+  return response.redirect().toRoute('dashboard')
+}
+```
+
+Für Schritt 6 sorgt die Konfiguration in `config/limiter.ts`:
+
+```ts
+// config/limiter.ts (Auszug)
+default: env.get('LIMITER_STORE'),            // 'database' laut .env
+stores: {
+  database: stores.database({
+    tableName: 'rate_limits'
+  }),
+  // …
+},
+```
+
+`User.verifyCredentials` sucht den User per E-Mail und vergleicht den Passwort-Hash. Es braucht bei unbekannter E-Mail genauso lange wie bei falschem Passwort, damit man über die Antwortzeit nicht herausfinden kann, welche E-Mails registriert sind. Die Methode kommt aus dem Mixin im Model:
+
+```ts
+// app/models/user.ts
+export default class User extends compose(UserSchema, withAuthFinder(hash)) {
+```
+
+**Logout** ist bewusst ein **POST** (Button im Header in `layouts/app.edge`), damit fremde Seiten niemanden per Link ausloggen können.
+
+```ts
+// app/controllers/session_controller.ts
+async destroy({ auth, response }: HttpContext) {
+  await auth.use('web').logout()
+  return response.redirect().toRoute('session.create')
+}
+```
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+@form({ route: 'session.destroy', method: 'POST' })
+  <button type="submit" class="btn btn--secondary btn--sm">
+    @svg('lucide:log-out', { width: 15, height: 15 })
+    Abmelden
+  </button>
+@end
+```
+
+#### [`profile_controller.ts`](../app/controllers/profile_controller.ts): eigenes Profil
+
+| Methode | Route | Was passiert |
+|---|---|---|
+| `show` | `GET /profile` | rendert `pages/profile/show` mit dem eingeloggten User |
+| `edit` | `GET /profile/edit` | rendert `pages/profile/edit` (drei Formulare: Foto, Daten, Passwort) |
+| `update` | `POST /profile` | ändert Anzeigename, Bio und E-Mail |
+| `updatePassword` | `POST /profile/password` | ändert das Passwort |
+| `updateAvatar` | `POST /profile/avatar` | lädt ein neues Profilbild hoch |
+
+`show` und `edit` holen nur den eingeloggten User und rendern die View:
+
+```ts
+// app/controllers/profile_controller.ts
+async show({ auth, view }: HttpContext) {
+  const user = auth.getUserOrFail()
+  return view.render('pages/profile/show', { user })
+}
+
+async edit({ auth, view }: HttpContext) {
+  return view.render('pages/profile/edit', { user: auth.getUserOrFail() })
+}
+```
+
+Details:
+
+- **`update`:** Der Validator bekommt `meta: { userId: user.id }`. Damit gilt die eigene E-Mail nicht als „schon vergeben“. Mit `user.merge({...})` werden **nur** `displayName`, `bio` und `email` übernommen, nie andere Felder aus dem Request. Eine leere Bio wird als `null` gespeichert.
+
+```ts
+// app/controllers/profile_controller.ts
+async update({ auth, request, response, session }: HttpContext) {
+  const user = auth.getUserOrFail()
+
+  const data = await request.validateUsing(updateProfileValidator, {
+    meta: { userId: user.id },
+  })
+
+  user.merge({
+    displayName: data.displayName,
+    bio: data.bio ?? null,
+    email: data.email,
+  })
+  await user.save()
+
+  session.flash('success', 'Profil gespeichert.')
+  return response.redirect().toRoute('profile.show')
+}
+```
+
+- **`updatePassword`:** Zuerst prüft `hash.verify(user.password, currentPassword)`, ob das aktuelle Passwort stimmt. Wenn nicht, wird mit `session.flashErrors({ currentPassword: ... })` ein Fehler direkt am Feld angezeigt. Das neue Passwort wird beim `save()` automatisch gehasht.
+
+```ts
+// app/controllers/profile_controller.ts
+async updatePassword({ auth, request, response, session }: HttpContext) {
+  const user = auth.getUserOrFail()
+  const { currentPassword, password } = await request.validateUsing(changePasswordValidator)
+
+  const isValid = await hash.verify(user.password, currentPassword)
+  if (!isValid) {
+    session.flashErrors({ currentPassword: 'Das aktuelle Passwort ist falsch.' })
+    return response.redirect().back()
+  }
+
+  user.password = password      // wird beim save() automatisch gehasht
+  await user.save()
+
+  session.flash('success', 'Passwort geändert.')
+  return response.redirect().toRoute('profile.show')
+}
+```
+
+- **`updateAvatar`:**
+  1. Das Bild bekommt einen zufälligen Namen `avatars/<uuid>.<endung>` (`randomUUID()` aus Node) und wird mit `moveToDisk` nach `storage/avatars/` verschoben.
+  2. Ein vorhandenes altes Bild wird mit `drive.use().delete(...)` gelöscht.
+  3. In `users.avatar_url` steht nur der Pfad (z. B. `avatars/1a2b….png`). Im Template wird daraus `/uploads/avatars/1a2b….png`.
+
+```ts
+// app/controllers/profile_controller.ts
+async updateAvatar({ auth, request, response, session }: HttpContext) {
+  const user = auth.getUserOrFail()
+  const { avatar } = await request.validateUsing(avatarValidator)
+
+  const key = `avatars/${randomUUID()}.${avatar.extname}`       // 1.
+  await avatar.moveToDisk(key)
+
+  if (user.avatarUrl) {                                         // 2.
+    await drive.use().delete(user.avatarUrl)
+  }
+
+  user.avatarUrl = key                                          // 3.
+  await user.save()
+
+  session.flash('success', 'Profilfoto aktualisiert.')
+  return response.redirect().back()
+}
+```
+
+```edge
+{{-- resources/views/pages/profile/show.edge --}}
+<img src="/uploads/{{ user.avatarUrl }}" alt="Profilbild von {{ user.displayName }}" …>
+```
+
+#### [`posts_controller.ts`](../app/controllers/posts_controller.ts): Beiträge
+
+| Methode | Route | Was passiert |
+|---|---|---|
+| `create` | `GET /posts/create` | lädt alle Kategorien alphabetisch (`Category.query().orderBy('name', 'asc')`) und rendert `pages/posts/create` |
+| `store` | `POST /posts` | prüft die Eingaben, speichert Bilder und Beitrag, leitet zum Profil weiter |
+
+```ts
+// app/controllers/posts_controller.ts
+async create({ view }: HttpContext) {
+  const categories = await Category.query().orderBy('name', 'asc')
+
+  return view.render('pages/posts/create', { categories })
+}
+```
+
+Ablauf von `store`:
+
+1. **Eingeloggten Nutzer holen** mit `auth.getUserOrFail()`. Die Route liegt in der `auth`-Gruppe, deshalb gibt es hier immer einen Nutzer.
+2. **Eingaben prüfen** mit `createPostValidator` (siehe 5.7). Bei Fehlern geht es automatisch zurück zum Formular, und der restliche Code läuft nicht.
+
+```ts
+// app/controllers/posts_controller.ts
+async store({ auth, request, response, session }: HttpContext) {
+  const user = auth.getUserOrFail()                                                              // 1.
+
+  const { title, caption, categoryIds, media } = await request.validateUsing(createPostValidator) // 2.
+  // …
+```
+
+3. **Bilder speichern:** Jede Datei bekommt einen zufälligen Namen (`posts/<uuid>.<endung>`) und wird mit `moveToDisk` nach `storage/posts/` verschoben. Erreichbar ist sie danach unter `/uploads/posts/<uuid>.<endung>`. Als `fileType` wird der MIME-Typ gespeichert, z. B. `image/png`. Alle gespeicherten Dateien werden in `savedFiles` gemerkt.
+
+```ts
+// app/controllers/posts_controller.ts
+const savedFiles: { fileUrl: string; fileType: string }[] = []
+
+try {
+  for (const file of media) {
+    const key = `posts/${randomUUID()}.${file.extname}`
+    await file.moveToDisk(key)
+    savedFiles.push({ fileUrl: key, fileType: `${file.type}/${file.subtype}` }) // z. B. "image/png"
+  }
+  // …
+```
+
+4. **Datenbank in einer Transaktion:**
+   - `user.useTransaction(trx)` hängt den User an die Transaktion.
+   - Zeile in `posts` über `user.related('posts').create(...)` anlegen. Die `userId` wird dabei automatisch gesetzt.
+   - Kategorien über `post.related('categories').attach(categoryIds)` in `post_categories` eintragen.
+   - Für jedes Bild eine Zeile in `post_medias` anlegen (`createMany(savedFiles)`).
+
+```ts
+// app/controllers/posts_controller.ts
+  await db.transaction(async (trx) => {
+    user.useTransaction(trx)
+
+    const post = await user.related('posts').create({ title, caption: caption ?? null })
+
+    await post.related('categories').attach(categoryIds)
+    await post.related('media').createMany(savedFiles)
+  })
+```
+
+5. **Erfolgsmeldung** per Flash setzen und zu `profile.show` weiterleiten. Sobald es eine Detailseite gibt, soll dorthin weitergeleitet werden (TODO im Code).
+
+```ts
+// app/controllers/posts_controller.ts
+session.flash('success', 'Beitrag veröffentlicht.')
+
+// TODO (Schritt 5): auf die Detailseite des Beitrags weiterleiten, sobald es sie gibt
+return response.redirect().toRoute('profile.show')
+```
+
+**Warum eine Transaktion?** Ein Beitrag verteilt sich auf **drei Tabellen**. Ohne Transaktion könnte z. B. der Post angelegt werden, das Eintragen der Kategorien aber fehlschlagen. Dann gäbe es einen halben Beitrag. Mit `db.transaction(async (trx) => {...})` werden bei Erfolg **alle** Änderungen gespeichert (Commit), bei einem Fehler **alle** verworfen (Rollback).
+
+```ts
+// app/controllers/posts_controller.ts
+await db.transaction(async (trx) => {
+  // alles hier drin: entweder komplett gespeichert oder komplett verworfen
+})
+```
+
+**Warum `user.useTransaction(trx)`?** Der `user` wurde **vor** der Transaktion aus der Session geladen und weiß nichts von ihr. Fehlt die Zeile, wird der Post **außerhalb** der Transaktion gespeichert und bei einem Rollback nicht entfernt. Das würde nicht einmal als Fehler auffallen. Der neue `post` erbt die Transaktion automatisch, deshalb laufen auch `attach` und `createMany` darin.
+
+```ts
+// app/controllers/posts_controller.ts
+// WICHTIG: ohne useTransaction würde der Post außerhalb der Transaktion gespeichert
+user.useTransaction(trx)
+
+// Der Post kennt die Transaktion, deshalb laufen auch diese Abfragen darin
+await post.related('categories').attach(categoryIds)
+await post.related('media').createMany(savedFiles)
+```
+
+**Aufräumen bei Fehlern:** Dateien auf der Festplatte gehören nicht zur Datenbank-Transaktion. Deshalb löscht der `catch`-Block alle schon gespeicherten Bilder wieder und wirft den Fehler dann weiter (`throw error`), damit AdonisJS die Fehlerseite zeigt und der Fehler im Log landet. `Promise.allSettled` statt `Promise.all`: Schlägt das Löschen einer Datei fehl, werden die anderen trotzdem gelöscht, und der ursprüngliche Fehler bleibt erhalten.
+
+```ts
+// app/controllers/posts_controller.ts
+} catch (error) {
+  await Promise.allSettled(savedFiles.map((file) => drive.use().delete(file.fileUrl)))
+  throw error
+}
+```
+
+**Sicherheit:** Der Besitzer kommt **immer** aus der Session, nie aus dem Formular. Es werden nur die geprüften Felder aus dem Validator verwendet, nie `request.all()`. Originale Dateinamen werden nicht verwendet, weil sie Sonderzeichen oder Pfadangaben wie `../` enthalten könnten.
+
+```ts
+// app/controllers/posts_controller.ts
+const user = auth.getUserOrFail()                                   // Besitzer aus der Session
+const { title, caption, categoryIds, media } = await request.validateUsing(createPostValidator)  // nur geprüfte Felder
+const key = `posts/${randomUUID()}.${file.extname}`                 // zufälliger Name statt Originalname
+```
+
+---
+
+### 5.7 Validatoren: `app/validators/`
+
+Validatoren beschreiben mit **VineJS**, wie gültige Formulareingaben aussehen. Im Controller ruft man `await request.validateUsing(validator)` auf. Sind die Daten ungültig, leitet AdonisJS automatisch zurück zum Formular, legt die Fehler in die Session und behält die alten Eingaben. Im Template zeigt `@field.error()` die Fehlermeldung unter dem jeweiligen Feld an. Ist alles gültig, bekommt man ein Objekt mit **genau den geprüften Feldern** in den richtigen Typen.
+
+```ts
+// Controller: prüfen und geprüfte Felder entgegennehmen
+const { displayName, email, password } = await request.validateUsing(signupValidator)
+```
+
+```edge
+{{-- resources/views/components/field/error.edge – zeigt die Fehler eines Feldes an --}}
+@if($context.hasErrors)
+  <span {{ $props.merge({ id: `${$context.id}-error`, class: classes }).toAttrs() }}>
+    @each(message in $context.errors)
+      {{ message }}
+    @end
+  </span>
+@end
+```
+
+#### [`user.ts`](../app/validators/user.ts)
+
+Gemeinsame Regeln: `email()` = gültige E-Mail, max. 254 Zeichen; `password()` = 8–32 Zeichen.
+
+```ts
+// app/validators/user.ts
+const email = () => vine.string().email().maxLength(254)
+const password = () => vine.string().minLength(8).maxLength(32)
+```
+
+| Validator | Feld | Regeln |
+|---|---|---|
+| `signupValidator` | `displayName` | Pflicht, Leerzeichen am Rand entfernen, 2–50 Zeichen |
+| | `email` | `email()` + darf in `users.email` noch nicht vorkommen (`unique`) |
+| | `password` | `password()` |
+| | `passwordConfirmation` | `password()` + muss gleich `password` sein (`sameAs`) |
+| `loginValidator` | `email` | `email()` |
+| | `password` | Text (beliebige Länge, damit die Prüfung im Controller erfolgt) |
+
+```ts
+// app/validators/user.ts
+export const signupValidator = vine.create({
+  displayName: vine.string().trim().minLength(2).maxLength(50),
+  email: email().unique({ table: 'users', column: 'email' }),
+  password: password(),
+  passwordConfirmation: password().sameAs('password'),
+})
+
+export const loginValidator = vine.create({
+  email: email(),
+  password: vine.string(),
+})
+```
+
+#### [`profile.ts`](../app/validators/profile.ts)
+
+| Validator | Feld | Regeln |
+|---|---|---|
+| `updateProfileValidator` | `displayName` | 2–50 Zeichen, getrimmt |
+| | `bio` | optional, max. 300 Zeichen |
+| | `email` | gültig, normalisiert (`normalizeEmail`), eindeutig **außer dem eigenen Konto** |
+| `changePasswordValidator` | `currentPassword` | Pflicht |
+| | `password` | 8–64 Zeichen, braucht zusätzlich das Feld `passwordConfirmation` (`confirmed`) |
+| `avatarValidator` | `avatar` | Datei, max. 5 MB, nur `jpg`, `jpeg`, `png` |
+
+`updateProfileValidator` wird mit `vine.withMetaData<{ userId: number }>()` gebaut. Der Controller übergibt die ID des eingeloggten Users. Die eigene `unique`-Prüfung sucht dann nach einem **anderen** User mit dieser E-Mail (`whereNot('id', field.meta.userId)`).
+
+```ts
+// app/validators/profile.ts
+export const updateProfileValidator = vine.withMetaData<{ userId: number }>().compile(
+  vine.object({
+    displayName: vine.string().trim().minLength(2).maxLength(50),
+    bio: vine.string().trim().maxLength(300).optional(),
+    email: vine
+      .string()
+      .trim()
+      .email()
+      .normalizeEmail()
+      .unique(async (db, value, field) => {
+        const user = await db
+          .from('users')
+          .where('email', value)
+          .whereNot('id', field.meta.userId)
+          .first()
+        return !user
+      }),
+  })
+)
+```
+
+```ts
+// app/validators/profile.ts
+export const changePasswordValidator = vine.compile(
+  vine.object({
+    currentPassword: vine.string().minLength(1),
+    password: vine
+      .string()
+      .minLength(8)
+      .maxLength(64)
+      .confirmed({ confirmationField: 'passwordConfirmation' }),
+  })
+)
+
+export const avatarValidator = vine.compile(
+  vine.object({
+    avatar: vine.file({
+      size: '5mb',
+      extnames: ['jpg', 'jpeg', 'png'],
+    }),
+  })
+)
+```
+
+> Hinweis: Bei der Registrierung sind Passwörter mit max. **32** Zeichen erlaubt, beim Ändern mit max. **64**. Das sollte vereinheitlicht werden.
+>
+> ```ts
+> // app/validators/user.ts
+> const password = () => vine.string().minLength(8).maxLength(32)
+> // app/validators/profile.ts
+> password: vine.string().minLength(8).maxLength(64)
+> ```
+
+#### [`post.ts`](../app/validators/post.ts)
+
+`createPostValidator` für das Formular „Beitrag erstellen“:
+
+| Feld | Formularfeld | Regeln | Warum |
+|---|---|---|---|
+| `title` | `<input name="title">` | Pflicht, 3–100 Zeichen, getrimmt | Die DB-Spalte ist `notNullable`. |
+| `caption` | `<textarea name="caption">` | optional, max. 2000 Zeichen | Die Beschreibung ist freiwillig. |
+| `categoryIds` | Checkboxen `name="categoryIds[]"` | 1–3 Einträge, jede ID muss in `categories` existieren, keine doppelten (`distinct`) | Beiträge sollen über Kategorien auffindbar sein. Manipulierte IDs werden abgelehnt. |
+| `media` | `<input type="file" name="media[]" multiple>` | 1–3 Dateien, je max. 5 MB, nur jpg/jpeg/png/webp | Ein Beitrag braucht mindestens ein Bild. |
+
+```ts
+// app/validators/post.ts
+export const createPostValidator = vine.compile(
+  vine.object({
+    title: vine.string().trim().minLength(3).maxLength(100),
+
+    caption: vine.string().trim().maxLength(2000).optional(),
+
+    categoryIds: vine
+      .array(vine.number().exists({ table: 'categories', column: 'id' }))
+      .minLength(1)
+      .maxLength(3)
+      .distinct(),
+
+    media: vine
+      .array(
+        vine.file({
+          size: '5mb',
+          extnames: ['jpg', 'jpeg', 'png', 'webp'],
+        })
+      )
+      .minLength(1)
+      .maxLength(3),
+  })
+)
+```
+
+- **Eckige Klammern `[]` im Feldnamen** sorgen dafür, dass AdonisJS die Werte immer als Array liefert, auch bei nur einer Checkbox oder einer Datei.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@!input.control({ type: 'file', name: 'media[]', multiple: true, … })
+```
+
+- **`vine.number()`**: Formulare senden alles als Text (`"2"`). VineJS wandelt das in die Zahl `2` um.
+- **`exists({ table: 'categories', column: 'id' })`** prüft für jede ID per Abfrage, ob es die Kategorie gibt. Ohne diese Prüfung könnte jemand im Browser eine erfundene ID schicken.
+
+```ts
+// app/validators/post.ts
+// Formulare schicken Text ("1"), vine.number() macht daraus die Zahl 1.
+// exists prüft, ob es die Kategorie in der Tabelle "categories" wirklich gibt.
+vine.number().exists({ table: 'categories', column: 'id' })
+```
+
+- **Datei-Prüfung:** `vine.file()` prüft Größe und Endung. AdonisJS prüft zusätzlich den Inhalt (MIME-Typ).
+
+```ts
+// app/validators/post.ts
+vine.file({
+  size: '5mb',
+  extnames: ['jpg', 'jpeg', 'png', 'webp'],
+})
+```
+
+- **Upload-Limit:** In [config/bodyparser.ts](../config/bodyparser.ts) ist `multipart.limit` auf `20mb` gesetzt. Das gilt für die **gesamte** Anfrage. Deshalb sind höchstens 3 Bilder à 5 MB erlaubt. Wer mehr erlauben will, muss beide Werte gemeinsam anpassen.
+
+```ts
+// config/bodyparser.ts (Auszug)
+multipart: {
+  autoProcess: true,
+  // …
+  limit: '20mb',
+},
+```
+
+---
+
+### 5.8 Models: `app/models/`
+
+Models sind Klassen, über die man mit einer Tabelle arbeitet (`User.find(1)`, `post.save()`, …). Jedes Model **erbt seine Spalten** von einer Klasse in `database/schema.ts` (z. B. `PostSchema`) und ergänzt nur noch **Beziehungen** und eigene Methoden. Spalten werden nie im Model geändert, sondern in einer Migration (siehe 5.9).
+
+```ts
+// app/models/post.ts
+import { PostSchema } from '#database/schema'
+
+export default class Post extends PostSchema {
+  // nur Beziehungen, keine Spalten
+}
+```
+
+Für die Verbindungstabellen `likes`, `follows` und `post_categories` gibt es **kein eigenes Model**. Sie werden über `manyToMany`-Beziehungen angesprochen (`pivotTable`).
+
+```ts
+// app/models/post.ts
+@manyToMany(() => Category, {
+  pivotTable: 'post_categories',
+})
+declare categories: ManyToMany<typeof Category>
+```
+
+#### [`user.ts`](../app/models/user.ts)
+
+- `compose(UserSchema, withAuthFinder(hash))`: Das Mixin `withAuthFinder` hasht das Passwort beim Speichern automatisch (scrypt) und stellt `User.verifyCredentials(email, password)` bereit.
+- Beziehung `posts` (hasMany → `Post`).
+
+```ts
+// app/models/user.ts
+export default class User extends compose(UserSchema, withAuthFinder(hash)) {
+  @hasMany(() => Post)
+  declare posts: HasMany<typeof Post>
+  // …
+}
+```
+
+- Getter `initials`: Anfangsbuchstaben der ersten beiden Wörter von `displayName` („Ada Lovelace“ → „AL“). Bei nur einem Wort die ersten zwei Buchstaben („Ada“ → „AD“). Fehlt der Name, wird der Teil vor dem `@` der E-Mail verwendet. Wird z. B. auf der Profilseite angezeigt, wenn es kein Profilbild gibt.
+
+```ts
+// app/models/user.ts
+get initials() {
+  const [first, last] = this.displayName ? this.displayName.split(' ') : this.email.split('@')
+  if (first && last) {
+    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
+  }
+  return `${first.slice(0, 2)}`.toUpperCase()
+}
+```
+
+```edge
+{{-- resources/views/pages/profile/show.edge --}}
+@if(user.avatarUrl)
+  <img src="/uploads/{{ user.avatarUrl }}" …>
+@else
+  <div aria-hidden="true" …>
+    {{ user.initials }}
+  </div>
+@end
+```
+
+> **Stand 02.12.2026:** Im `User`-Model ist nur die Beziehung **`posts`** vorhanden. `comments`, `notifications`, `likedPosts` (über `likes`), `following` und `followers` (über `follows`) fehlen noch. Sie wurden im Commit `a209b9f` entfernt und müssen für Likes, Kommentare, Folgen und Benachrichtigungen wieder ergänzt werden.
+
+#### [`post.ts`](../app/models/post.ts)
+
+| Beziehung | Typ | Bedeutung |
+|---|---|---|
+| `user` | belongsTo → `User` | Autor des Beitrags |
+| `media` | hasMany → `PostMedia` | Bilder des Beitrags |
+| `comments` | hasMany → `Comment` | Kommentare |
+| `categories` | manyToMany → `Category` über `post_categories` | Kategorien |
+| `likedBy` | manyToMany → `User` über `likes` | Nutzer, die den Beitrag geliked haben |
+
+```ts
+// app/models/post.ts
+export default class Post extends PostSchema {
+  @belongsTo(() => User)
+  declare user: BelongsTo<typeof User>
+
+  @hasMany(() => PostMedia)
+  declare media: HasMany<typeof PostMedia>
+
+  @hasMany(() => Comment)
+  declare comments: HasMany<typeof Comment>
+
+  @manyToMany(() => Category, {
+    pivotTable: 'post_categories',
+  })
+  declare categories: ManyToMany<typeof Category>
+
+  @manyToMany(() => User, {
+    pivotTable: 'likes',
+  })
+  declare likedBy: ManyToMany<typeof User>
+}
+```
+
+#### [`post_media.ts`](../app/models/post_media.ts)
+
+Ein Bild eines Beitrags (Tabelle `post_medias`). Beziehung `post` (belongsTo).
+
+```ts
+// app/models/post_media.ts
+export default class PostMedia extends PostMediaSchema {
+  @belongsTo(() => Post)
+  declare post: BelongsTo<typeof Post>
+}
+```
+
+#### [`category.ts`](../app/models/category.ts)
+
+Eine Kategorie. Beziehung `posts` (manyToMany über `post_categories`).
+
+```ts
+// app/models/category.ts
+export default class Category extends CategorySchema {
+  @manyToMany(() => Post, {
+    pivotTable: 'post_categories',
+  })
+  declare posts: ManyToMany<typeof Post>
+}
+```
+
+#### [`comment.ts`](../app/models/comment.ts)
+
+Ein Kommentar. Beziehungen `user` (Verfasser) und `post` (belongsTo).
+
+```ts
+// app/models/comment.ts
+export default class Comment extends CommentSchema {
+  @belongsTo(() => User)
+  declare user: BelongsTo<typeof User>
+
+  @belongsTo(() => Post)
+  declare post: BelongsTo<typeof Post>
+}
+```
+
+#### [`notification.ts`](../app/models/notification.ts)
+
+Eine Benachrichtigung.
+
+| Beziehung | Bedeutung |
+|---|---|
+| `user` | Empfänger (`user_id`) |
+| `actor` | Wer die Aktion ausgelöst hat. Fremdschlüssel ausdrücklich `actorId`, weil der Name nicht dem Standard `<beziehung>Id` folgt. |
+| `post` | optional: betroffener Beitrag |
+| `comment` | optional: betroffener Kommentar |
+
+```ts
+// app/models/notification.ts
+export default class Notification extends NotificationSchema {
+  @belongsTo(() => User)
+  declare user: BelongsTo<typeof User>
+
+  @belongsTo(() => User, {
+    foreignKey: 'actorId',
+  })
+  declare actor: BelongsTo<typeof User>
+
+  @belongsTo(() => Post)
+  declare post: BelongsTo<typeof Post>
+
+  @belongsTo(() => Comment)
+  declare comment: BelongsTo<typeof Comment>
+}
+```
+
+#### Beispiele
+
+So würde man die Models später verwenden (dieser Code steht noch nicht im Projekt):
+
+```ts
+// Beitrag mit Autor, Bildern, Kategorien und Anzahl Likes/Kommentare laden (z. B. für einen Feed)
+const posts = await Post.query()
+  .preload('user')
+  .preload('media')
+  .preload('categories')
+  .withCount('likedBy')
+  .withCount('comments')
+  .orderBy('created_at', 'desc')
+// Zugriff: post.$extras.likedBy_count, post.$extras.comments_count
+
+// Kommentieren und Benachrichtigung anlegen
+const comment = await post.related('comments').create({ userId: user.id, content: 'Tolles Bild!' })
+await Notification.create({
+  userId: post.userId, actorId: user.id, type: 'comment', postId: post.id, commentId: comment.id,
+})
+
+// Erst nach dem Wiederherstellen der Beziehungen im User-Model möglich:
+await user.related('likedPosts').attach([post.id])
+await user.related('following').attach([otherUser.id])
+```
+
+---
+
+### 5.9 Datenbank-Scripts: `database/`
+
+Die Datenbank wird in **drei Schichten** beschrieben:
+
+```
+database/migrations/*.ts   ──node ace migration:run──►   Tabellen in tmp/db.sqlite3
+                                                                │
+                                                                ▼ (wird automatisch ausgelesen)
+                                                        database/schema.ts
+                                                     (UserSchema, PostSchema, …)
+                                                                │
+                                                                ▼ extends
+                                                        app/models/*.ts
+```
+
+Am Beispiel `posts` sieht man alle drei Schichten:
+
+```ts
+// 1. database/migrations/1794570480731_create_posts_table.ts
+table.string('title').notNullable()
+
+// 2. database/schema.ts (generiert)
+export class PostSchema extends BaseModel {
+  @column()
+  declare title: string
+  // …
+}
+
+// 3. app/models/post.ts
+export default class Post extends PostSchema { /* Beziehungen */ }
+```
+
+#### Migrations: [`database/migrations/`](../database/migrations/)
+
+Jede Migration ist eine Klasse mit `tableName`, `up()` (Tabelle anlegen) und `down()` (Tabelle löschen, für `migration:rollback`). Sie laufen in der Reihenfolge des **Zeitstempels im Dateinamen**. Das ist wichtig für Fremdschlüssel: `posts` muss vor `post_medias` angelegt werden.
+
+```ts
+// database/migrations/1794570481701_create_post_medias_table.ts
+export default class extends BaseSchema {
+  protected tableName = 'post_medias'
+
+  async up() {
+    this.schema.createTable(this.tableName, (table) => {
+      table.increments('id')
+      table.integer('post_id').unsigned().notNullable()
+        .references('id').inTable('posts').onDelete('CASCADE')   // posts muss schon existieren
+      table.string('file_url').notNullable()
+      table.string('file_type').notNullable()
+    })
+  }
+
+  async down() {
+    this.schema.dropTable(this.tableName)
+  }
+}
+```
+
+| Datei | Tabelle | Wichtige Punkte |
+|---|---|---|
+| `1758943358073_create_users_table.ts` | `users` | `email` eindeutig, `created_at` Standard „jetzt“ |
+| `1794570479466_create_categories_table.ts` | `categories` | `name` eindeutig |
+| `1794570480731_create_posts_table.ts` | `posts` | `user_id` → `users`, CASCADE |
+| `1794570481701_create_post_medias_table.ts` | `post_medias` | `post_id` → `posts`, CASCADE |
+| `1794570482502_create_post_categories_table.ts` | `post_categories` | zusammengesetzter Primärschlüssel (`post_id`, `category_id`) |
+| `1794570483305_create_likes_table.ts` | `likes` | Primärschlüssel (`user_id`, `post_id`) |
+| `1794570484133_create_follows_table.ts` | `follows` | Primärschlüssel (`follower_id`, `followed_id`) |
+| `1794570484927_create_comments_table.ts` | `comments` | `post_id` und `user_id`, beide CASCADE |
+| `1794570485737_create_notifications_table.ts` | `notifications` | `actor_id`, optionale `post_id`/`comment_id` |
+| `1794757770303_create_rate_limits_table.ts` | `rate_limits` | Speicher für den Limiter: `key` (Primärschlüssel), `points` (Anzahl Versuche), `expire` (Ablaufzeit) |
+
+Der Code jeder Migration steht in [Abschnitt 7](#7-datenbank-tabellen-und-beziehungen) bei der jeweiligen Tabelle.
+
+**Regel:** Eine Migration, die schon gelaufen ist, ändert man **nicht** mehr, wenn andere schon damit arbeiten. Stattdessen legt man eine neue an (`node ace make:migration`). Während der Entwicklung geht es auch so: bestehende Migration ändern und `node ace migration:fresh --seed` ausführen. Dabei gehen alle Daten verloren.
+
+```bash
+node ace make:migration add_location_to_posts   # neue Migration statt alte ändern
+node ace migration:run
+```
+
+#### [`database/schema.ts`](../database/schema.ts)
+
+Wird nach jeder Migration **automatisch neu erzeugt**. Pro Tabelle gibt es eine Klasse mit allen Spalten als TypeScript-Properties in camelCase (`display_name` → `displayName`). **Nie von Hand bearbeiten**, Änderungen werden beim nächsten Lauf überschrieben. `rate_limits` taucht dort auch auf, hat aber kein Model.
+
+```ts
+// database/schema.ts (Auszug)
+/**
+ * This file is automatically generated
+ * DO NOT EDIT manually
+ * Run "node ace migration:run" command to re-generate this file
+ */
+
+export class UserSchema extends BaseModel {
+  // …
+  @column()
+  declare displayName: string          // Spalte display_name
+  @column({ serializeAs: null })
+  declare password: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class RateLimitSchema extends BaseModel {   // existiert, wird aber von keinem Model genutzt
+  // …
+}
+```
+
+Eingeschaltet ist die Generierung in `config/database.ts`:
+
+```ts
+// config/database.ts (Auszug)
+schemaGeneration: {
+  enabled: true,
+  rulesPaths: ['./database/schema_rules.js'],
+},
+```
+
+#### [`database/schema_rules.ts`](../database/schema_rules.ts)
+
+Hier könnte man festlegen, wie bestimmte Spalten in `schema.ts` übersetzt werden (z. B. ein anderer TypeScript-Typ für eine Spalte). Aktuell leer, es gelten die Standardregeln.
+
+```ts
+// database/schema_rules.ts
+import { type SchemaRules } from '@adonisjs/lucid/types/schema_generator'
+
+export default {} satisfies SchemaRules
+```
+
+#### Seeder: [`database/seeders/category_seeder.ts`](../database/seeders/category_seeder.ts)
+
+Legt die Startkategorien **Fotografie**, **Illustration** und **Design** an (`Category.createMany`). Ausführen mit `node ace db:seed`. Zweimal ausführen führt zu einem Fehler, weil `categories.name` eindeutig sein muss. Zum Zurücksetzen `node ace migration:fresh --seed` verwenden.
+
+```ts
+// database/seeders/category_seeder.ts
+export default class CategorySeeder extends BaseSeeder {
+  async run() {
+    await Category.createMany([
+      { name: 'Fotografie' },
+      { name: 'Illustration' },
+      { name: 'Design' },
+    ])
+  }
+}
+```
+
+```ts
+// database/migrations/1794570479466_create_categories_table.ts – deshalb Fehler beim zweiten Lauf
+table.string('name').notNullable().unique()
+```
+
+---
+
+### 5.10 Konfiguration der Pakete: `config/`
+
+Jede Datei konfiguriert ein Paket. Sie werden beim Start von den Providern gelesen.
+
+| Datei | Inhalt |
+|---|---|
+| [app.ts](../config/app.ts) | `APP_KEY`, HTTP-Einstellungen: Request-IDs, Method Spoofing (`_method` in Formularen für PUT/DELETE), Cookie-Standards |
+| [auth.ts](../config/auth.ts) | Guard `web` (Session), lädt User über `#models/user` |
+| [bodyparser.ts](../config/bodyparser.ts) | Verarbeitung von Formularen, JSON und Datei-Uploads. `multipart.autoProcess: true` (Dateien werden automatisch in einen temporären Ordner geschrieben), `multipart.limit: '20mb'` |
+| [database.ts](../config/database.ts) | Verbindung `sqlite`, Datei `tmp/db.sqlite3`. Im Dev-Modus werden alle SQL-Abfragen formatiert ins Terminal geschrieben (`debug: app.inDev`). Vorlagen für PostgreSQL, MySQL usw. sind auskommentiert enthalten. |
+| [drive.ts](../config/drive.ts) | Datei-Speicher `fs`: Dateien liegen in `storage/` und werden unter **`/uploads`** öffentlich ausgeliefert (`serveFiles: true`, `routeBasePath: '/uploads'`). Ein Pfad `posts/abc.png` ist also unter `/uploads/posts/abc.png` erreichbar. |
+| [encryption.ts](../config/encryption.ts) | Verschlüsselung mit `APP_KEY` |
+| [hash.ts](../config/hash.ts) | Passwort-Hashing mit **scrypt** |
+| [limiter.ts](../config/limiter.ts) | Speicher für Rate Limiting: `database` (Tabelle `rate_limits`) oder `memory`. Ausgewählt über `LIMITER_STORE`. |
+| [logger.ts](../config/logger.ts) | Logging. Im Dev-Modus formatiert mit `pino-pretty`. |
+| [session.ts](../config/session.ts) | Session-Cookie `adonis-session`, 2 Stunden gültig, `httpOnly`, `sameSite: lax` |
+| [shield.ts](../config/shield.ts) | CSRF, X-Frame-Options, HSTS, Schutz vor Content-Type-Sniffing. CSP ist ausgeschaltet. |
+| [static.ts](../config/static.ts) | Auslieferung statischer Dateien aus `public/` |
+| [vite.ts](../config/vite.ts) | Wo die gebündelten Assets liegen (`public/assets`) |
+
+Die wichtigen Stellen der einzelnen Dateien:
+
+**`app.ts`**: Basis-URL, Request-IDs, Method Spoofing und Cookie-Standards. Der `APP_KEY` selbst wird in `encryption.ts` verwendet.
+
+```ts
+// config/app.ts (Auszug)
+export const appUrl = env.get('APP_URL')
+
+export const http = defineConfig({
+  generateRequestId: true,
+  allowMethodSpoofing: true,
+  // …
+  cookie: {
+    domain: '',
+    path: '/',
+    maxAge: '2h',
+    httpOnly: true,
+    secure: app.inProduction,
+    sameSite: 'lax',
+  },
+})
+```
+
+**`auth.ts`**: ein Guard `web`, der den User aus der Session über das `User`-Model lädt.
+
+```ts
+// config/auth.ts (Auszug)
+const authConfig = defineConfig({
+  default: 'web',
+  guards: {
+    web: sessionGuard({
+      useRememberMeTokens: false,
+      provider: sessionUserProvider({
+        model: () => import('#models/user'),
+      }),
+    }),
+  },
+})
+```
+
+**`bodyparser.ts`**: leere Formularfelder werden zu `null`, Leerzeichen am Rand werden entfernt, Uploads automatisch verarbeitet, max. 20 MB pro Anfrage.
+
+```ts
+// config/bodyparser.ts (Auszug)
+form: {
+  convertEmptyStringsToNull: true,
+  trimWhitespaces: true,
+  types: ['application/x-www-form-urlencoded'],
+},
+// …
+multipart: {
+  autoProcess: true,
+  convertEmptyStringsToNull: true,
+  trimWhitespaces: true,
+  processManually: [],
+  limit: '20mb',
+  types: ['multipart/form-data'],
+},
+```
+
+**`database.ts`**: SQLite-Datei in `tmp/`, Migrations-Ordner, Schema-Generierung, SQL-Log im Dev-Modus.
+
+```ts
+// config/database.ts (Auszug)
+const dbConfig = defineConfig({
+  connection: 'sqlite',
+  prettyPrintDebugQueries: true,
+  connections: {
+    sqlite: {
+      client: 'better-sqlite3',
+      connection: {
+        filename: app.tmpPath('db.sqlite3'),
+      },
+      useNullAsDefault: true,
+      migrations: {
+        naturalSort: true,
+        paths: ['database/migrations'],
+      },
+      schemaGeneration: {
+        enabled: true,
+        rulesPaths: ['./database/schema_rules.js'],
+      },
+      debug: app.inDev,
+    },
+    // pg: { … }, mysql: { … }, mssql: { … }, libsql: { … }  (auskommentiert)
+  },
+})
+```
+
+**`drive.ts`**: Dateien in `storage/`, öffentlich unter `/uploads`.
+
+```ts
+// config/drive.ts
+const driveConfig = defineConfig({
+  default: env.get('DRIVE_DISK'),
+  services: {
+    fs: services.fs({
+      location: app.makePath('storage'),
+      serveFiles: true,
+      routeBasePath: '/uploads',
+      visibility: 'public',
+    }),
+  },
+})
+```
+
+**`encryption.ts`**: AES-256-GCM mit dem `APP_KEY`.
+
+```ts
+// config/encryption.ts (Auszug)
+const encryptionConfig = defineConfig({
+  default: 'gcm',
+  list: {
+    gcm: drivers.aes256gcm({
+      keys: [env.get('APP_KEY')],
+      id: 'gcm',
+    }),
+  },
+})
+```
+
+**`hash.ts`**: scrypt mit den empfohlenen Standardwerten.
+
+```ts
+// config/hash.ts (Auszug)
+const hashConfig = defineConfig({
+  default: 'scrypt',
+  list: {
+    scrypt: drivers.scrypt({
+      cost: 16384,
+      blockSize: 8,
+      parallelization: 1,
+      maxMemory: 33554432,
+    }),
+  },
+})
+```
+
+**`limiter.ts`**: zwei Speicher, ausgewählt über `LIMITER_STORE`.
+
+```ts
+// config/limiter.ts
+const limiterConfig = defineConfig({
+  default: env.get('LIMITER_STORE'),
+  stores: {
+    database: stores.database({
+      tableName: 'rate_limits'
+    }),
+    memory: stores.memory({})
+  },
+})
+```
+
+**`logger.ts`**: Log-Level aus der `.env`, Ausgabe auf die Konsole (`destination: 1` = stdout). `pino-pretty` ist als Dev-Abhängigkeit installiert und formatiert die Ausgabe im Dev-Modus.
+
+```ts
+// config/logger.ts (Auszug)
+app: {
+  enabled: true,
+  name: env.get('APP_NAME'),
+  level: env.get('LOG_LEVEL'),
+  destination: !app.inProduction ? await syncDestination() : undefined,
+  transport: {
+    targets: [targets.file({ destination: 1 })],
+  },
+},
+```
+
+**`session.ts`**: Cookie-Name, Laufzeit 2 Stunden, sichere Cookie-Einstellungen, Speicher aus `SESSION_DRIVER`.
+
+```ts
+// config/session.ts (Auszug)
+const sessionConfig = defineConfig({
+  enabled: true,
+  cookieName: 'adonis-session',
+  clearWithBrowser: false,
+  age: '2h',
+  cookie: {
+    path: '/',
+    httpOnly: true,
+    secure: app.inProduction,
+    sameSite: 'lax',
+  },
+  store: env.get('SESSION_DRIVER'),
+  stores: {
+    cookie: stores.cookie(),
+    database: stores.database(),
+  },
+})
+```
+
+**`shield.ts`**: CSP aus, CSRF an, Einbetten in iframes verboten, HSTS, kein Content-Type-Sniffing.
+
+```ts
+// config/shield.ts (Auszug)
+const shieldConfig = defineConfig({
+  csp: {
+    enabled: false,
+    directives: {},
+    reportOnly: false,
+  },
+  csrf: {
+    enabled: true,
+    exceptRoutes: [],
+    enableXsrfCookie: false,
+    methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+  },
+  xFrame: {
+    enabled: true,
+    action: 'DENY',
+  },
+  hsts: {
+    enabled: true,
+    maxAge: '180 days',
+  },
+  contentTypeSniffing: {
+    enabled: true,
+  },
+})
+```
+
+**`static.ts`**: Dateien aus `public/` mit Caching-Headern, versteckte Dateien (`.xyz`) werden ignoriert.
+
+```ts
+// config/static.ts (Auszug)
+const staticServerConfig = defineConfig({
+  enabled: true,
+  etag: true,
+  lastModified: true,
+  dotFiles: 'ignore',
+})
+```
+
+**`vite.ts`**: Wohin der Build schreibt und unter welcher URL die Dateien erreichbar sind.
+
+```ts
+// config/vite.ts (Auszug)
+const viteBackendConfig = defineConfig({
+  buildDirectory: 'public/assets',
+  manifestFile: 'public/assets/.vite/manifest.json',
+  assetsUrl: '/assets',
+  scriptAttributes: {
+    defer: true,
+  },
+})
+```
+
+Die `declare module`-Blöcke am Ende von `drive.ts` und `limiter.ts` machen TypeScript die konfigurierten Speicher bekannt. So gibt es Autovervollständigung und Fehler bei Tippfehlern.
+
+```ts
+// config/drive.ts
+declare module '@adonisjs/drive/types' {
+  export interface DriveDisks extends InferDriveDisks<typeof driveConfig> {}
+}
+
+// config/limiter.ts
+declare module '@adonisjs/limiter/types' {
+  export interface LimitersList extends InferLimiters<typeof limiterConfig> {}
+}
+```
+
+---
+
+### 5.11 Frontend-Script: [`resources/js/app.js`](../resources/js/app.js)
+
+Das einzige Script, das im **Browser** läuft. Es wird von Vite gebündelt und über `@vite(['resources/js/app.js'])` im Layout eingebunden. Es registriert zwei **Alpine.js-Komponenten** und startet Alpine.
+
+```js
+// resources/js/app.js
+import Alpine from 'alpinejs'
+
+Alpine.data('alert', function () { /* … */ })
+Alpine.data('themeToggle', function () { /* … */ })
+
+Alpine.start()
+```
+
+| Komponente | Verwendet in | Funktion |
+|---|---|---|
+| `alert` | `components/alert/root.edge` (Flash-Meldungen) | `init()` blendet die Meldung nach 80 ms ein (für die Animation) und nach 5 s automatisch aus. `dismiss()` blendet sie aus. Sie wird aktuell nur vom Timer aufgerufen, einen Schließen-Button gibt es noch nicht. |
+| `themeToggle` | `components/theme_toggle.edge` | `init()` liest das Start-Theme aus `data-initial-theme`. `toggle()` wechselt zwischen `light` und `dark`, setzt `data-theme` am `<html>`-Tag und speichert die Wahl im Cookie `app_theme` (1 Jahr gültig). |
+
+```js
+// resources/js/app.js
+Alpine.data('alert', function () {
+  return {
+    isVisible: false,
+    dismiss() {
+      this.isVisible = false
+    },
+    init() {
+      setTimeout(() => {
+        this.isVisible = true
+      }, 80)
+      setTimeout(() => {
+        this.dismiss()
+      }, 5000)
+    },
+  }
+})
+
+Alpine.data('themeToggle', function () {
+  return {
+    theme: 'light',
+    init() {
+      this.theme = this.$el.dataset.initialTheme || 'light'
+    },
+    toggle() {
+      const next = this.theme === 'dark' ? 'light' : 'dark'
+      this.theme = next
+      document.documentElement.setAttribute('data-theme', next)
+      document.cookie = `app_theme=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`
+    },
+  }
+})
+```
+
+Das Theme wird in einem **Cookie** statt im `localStorage` gespeichert. So kann der Server es schon beim Rendern lesen, und die Seite lädt gleich im richtigen Modus ohne kurzes Aufblitzen:
+
+```edge
+{{-- resources/views/components/layouts/marketing.edge --}}
+<html
+  lang="en-us"
+  data-theme="{{
+    request.plainCookie('app_theme', {
+      defaultValue: 'light',
+      encoded: false,
+    })
+  }}"
+>
+```
+
+Das gilt aktuell nur für das Layout `marketing.edge` (Startseite). `app.edge` und `auth.edge` haben `data-theme="light"` fest eingetragen und lesen das Cookie nicht.
+
+Im Template werden die Komponenten so verwendet:
+
+```edge
+{{-- resources/views/components/alert/root.edge --}}
+<div {{
+  $props
+    .except(['variant', 'autoDismiss'])
+    .merge({
+      role: 'alert',
+      class: classes,
+      'x-data': 'alert',
+      'x-show': 'isVisible',
+      'x-cloak': true,
+    })
+    .toAttrs()
+}}>
+
+{{-- resources/views/components/theme_toggle.edge --}}
+<button
+  type="button"
+  class="iconbtn"
+  data-initial-theme="{{ currentTheme }}"
+  x-data="themeToggle"
+  x-on:click="toggle"
+>
+```
+
+`x-cloak` versteckt das Element, bis Alpine geladen ist. So blitzt die Meldung nicht kurz auf, bevor die Animation startet.
+
+---
+
+### 5.12 Tests: [`tests/bootstrap.ts`](../tests/bootstrap.ts)
+
+Wird von `bin/test.ts` geladen und richtet Japa ein.
+
+- **`plugins`:**
+  - `assert()`: Prüfungen wie `assert.equal(...)`
+  - `pluginAdonisJS(app)`: Zugriff auf die App in Tests
+  - `dbAssertions(app)`: Prüfungen auf die Datenbank, z. B. `assert.dbHas('posts', {...})`
+  - `browserClient`: echter Browser (Playwright), nur in der Suite `browser`
+  - `sessionBrowserClient`, `authBrowserClient`: Session-Werte setzen bzw. als User eingeloggt testen
+
+```ts
+// tests/bootstrap.ts
+export const plugins: Config['plugins'] = [
+  assert(),
+  pluginAdonisJS(app),
+  dbAssertions(app),
+  browserClient({ runInSuites: ['browser'] }),
+  sessionBrowserClient(app),
+  authBrowserClient(app),
+]
+```
+
+- **`runnerHooks`:** Funktionen vor/nach allen Tests (aktuell leer).
+- **`configureSuite`:** Für die Suites `browser`, `functional` und `e2e` wird vor den Tests der HTTP-Server gestartet.
+
+```ts
+// tests/bootstrap.ts
+export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
+  setup: [],
+  teardown: [],
+}
+
+export const configureSuite: Config['configureSuite'] = (suite) => {
+  if (['browser', 'functional', 'e2e'].includes(suite.name)) {
+    return suite.setup(() => testUtils.httpServer().start())
+  }
+}
+```
+
+**Es gibt noch keine Tests.** Neuen Test anlegen:
+
+```bash
+node ace make:test <name> --suite=functional
+```
+
+---
+
+### 5.13 Generierte Dateien: `.adonisjs/server/`
+
+Diese Dateien erzeugt AdonisJS selbst. **Nicht von Hand bearbeiten.**
+
+| Datei | Inhalt |
+|---|---|
+| `controllers.ts` | Liste aller Controller als `controllers.NewAccount`, `controllers.Posts`, `controllers.Profile`, `controllers.Session`. Wird beim Start durch `indexEntities()` aus `app/controllers/` erzeugt. Jeder Eintrag lädt den Controller erst bei Bedarf (`() => import(...)`). |
+| `routes.d.ts` | Typen für alle Routennamen. Dadurch meldet TypeScript Tippfehler in `toRoute('...')`. |
+| `events.ts`, `listeners.ts` | Index für Events und Listener (im Projekt noch nicht genutzt) |
+
+```ts
+// .adonisjs/server/controllers.ts
+/**
+ * This file is automatically generated.
+ * DO NOT EDIT manually
+ */
+
+export const controllers = {
+  NewAccount: () => import('#controllers/new_account_controller'),
+  Posts: () => import('#controllers/posts_controller'),
+  Profile: () => import('#controllers/profile_controller'),
+  Session: () => import('#controllers/session_controller'),
+}
+```
+
+```ts
+// .adonisjs/server/routes.d.ts (Auszug)
+export type ScannedRoutes = {
+  ALL: {
+    'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'home': { paramsTuple?: []; params?: {} }
+    'new_account.create': { paramsTuple?: []; params?: {} }
+    // …
+    'posts.create': { paramsTuple?: []; params?: {} }
+    'posts.store': { paramsTuple?: []; params?: {} }
+  }
+  // …
+}
+```
+
+Erzeugt werden sie durch den Hook in `adonisrc.ts`:
+
+```ts
+// adonisrc.ts
+hooks: {
+  init: [indexEntities()],
+  // …
+},
+```
+
+Neue Controller tauchen dort automatisch auf, sobald der Dev-Server läuft oder ein Ace-Befehl ausgeführt wird.
+
+---
+
+## 6. Routen
+
+Definiert in [start/routes.ts](../start/routes.ts). Anzeigen mit `node ace list:routes`.
 
 | Methode | URL | Name | Ziel | Middleware |
 |---|---|---|---|---|
@@ -181,214 +2368,117 @@ Definiert in [start/routes.ts](../start/routes.ts):
 | POST | `/profile/avatar` | `profile.avatar` | `ProfileController.updateAvatar` | `auth` |
 | GET | `/posts/create` | `posts.create` | `PostsController.create` | `auth` |
 | POST | `/posts` | `posts.store` | `PostsController.store` | `auth` |
+| GET | `/uploads/*` | – | Auslieferung von `storage/` durch Drive (`config/drive.ts`) | – |
 
-**Routennamen** werden automatisch aus Controller und Methode gebildet (`NewAccountController` + `store` → `new_account.store`). In Templates und Controllern verweist man über den Namen auf Routen statt über die URL:
-
-```edge
-@link({ route: 'session.create' }) Anmelden @end
-```
-```ts
-response.redirect().toRoute('dashboard')
-```
-
-`controllers.NewAccount` kommt aus `#generated/controllers`. Diese Datei erzeugt AdonisJS automatisch aus allen Dateien in `app/controllers/`.
-
-### 5.1 Beitrags-Routen
-
-Zum Erstellen eines Beitrags gibt es zwei Routen. Beide liegen in der Gruppe mit `middleware.auth()`: Wer nicht eingeloggt ist, wird zum Login umgeleitet. Beiträge ohne Besitzer kann es so nicht geben.
-
-| Route | Was passiert |
-|---|---|
-| `GET /posts/create` | Zeigt das Formular „Neuer Beitrag“ an. Es wird nichts gespeichert. |
-| `POST /posts` | Das Formular schickt seine Daten hierhin. Der Controller prüft sie und speichert den Beitrag. |
-
-**Warum zwei Routen?** Das ist das übliche Muster bei serverseitig gerenderten Apps (genauso wie bei `/signup` und `/login`):
-- **GET** holt nur eine Seite und verändert keine Daten. Man kann die Seite neu laden oder als Lesezeichen speichern.
-- **POST** verändert Daten, hier legt er einen neuen Beitrag an. Den CSRF-Schutz (Shield) gibt es nur bei POST-Anfragen.
-
-**Warum `posts/create` und `posts` (Plural)?** Das folgt der REST-Konvention: `/posts` steht für die Sammlung aller Beiträge. Ein POST darauf fügt einen neuen Beitrag hinzu. `/posts/create` ist die Seite mit dem Formular dafür. Später kommt `GET /posts/:id` für die Detailseite eines einzelnen Beitrags dazu.
-
-**Reihenfolge beachten:** Wenn `GET /posts/:id` dazukommt, muss die Route `posts/create` **vorher** stehen. Sonst würde AdonisJS `create` als `:id` lesen.
-
-**Routennamen mit `.as()`:** Die Namen werden ausdrücklich gesetzt, wie bei den Profil-Routen. So verweist man im Code auf sie:
-
-```edge
-<form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data">
-```
-```ts
-response.redirect().toRoute('posts.create')
-```
-
-Ändert sich später die URL, muss man nur `routes.ts` anpassen, nicht jede Stelle im Code.
-
-**Controller:** `controllers.Posts` verweist auf [app/controllers/posts_controller.ts](../app/controllers/posts_controller.ts). Die Datei muss existieren, sonst startet die App nicht, weil `#generated/controllers` aus dem Ordner `app/controllers/` erzeugt wird. Was `create` und `store` genau tun, steht in Abschnitt 6.2.
-
----
-
-## 6. Authentifizierung (Registrierung, Login, Logout)
-
-Die Anmeldung läuft über **Sessions**: Nach dem Login merkt sich der Server in einem verschlüsselten Cookie (`adonis-session`, 2 Stunden gültig), welcher User eingeloggt ist.
-
-### Beteiligte Dateien
-
-| Datei | Aufgabe |
-|---|---|
-| [config/auth.ts](../config/auth.ts) | Guard `web` (Session), lädt User über `#models/user` |
-| [config/hash.ts](../config/hash.ts) | Passwörter werden mit **scrypt** gehasht |
-| [app/models/user.ts](../app/models/user.ts) | `withAuthFinder(hash)`: hasht das Passwort beim Speichern automatisch und stellt `User.verifyCredentials()` bereit |
-| [app/validators/user.ts](../app/validators/user.ts) | Regeln für die Registrierungs- und Login-Formulare |
-| [app/controllers/new_account_controller.ts](../app/controllers/new_account_controller.ts) | Registrierung |
-| [app/controllers/session_controller.ts](../app/controllers/session_controller.ts) | Login und Logout |
-| [resources/views/pages/auth/](../resources/views/pages/auth/) | `signup.edge`, `login.edge` |
-
-### Registrierung (`POST /signup`)
-
-1. `signupValidator` prüft die Eingaben:
-   - `displayName`: Pflichtfeld, 2–50 Zeichen, Leerzeichen am Rand werden entfernt
-   - `email`: gültige E-Mail-Adresse, max. 254 Zeichen, darf in `users.email` noch nicht vorkommen
-   - `password`: 8–32 Zeichen
-   - `passwordConfirmation`: muss gleich `password` sein
-2. Sind die Eingaben ungültig, leitet AdonisJS automatisch zurück zum Formular. Die Fehler stehen dann in `flashMessages` und werden von `@field.error()` unter dem jeweiligen Feld angezeigt. Die alten Eingaben bleiben erhalten (außer Passwörtern).
-3. `User.create({ displayName, email, password })`: Das Passwort wird dabei automatisch gehasht.
-4. Der User wird direkt eingeloggt und auf `/dashboard` weitergeleitet.
-
-### Login (`POST /login`)
-
-1. `loginValidator` prüft, ob E-Mail und Passwort vorhanden sind.
-2. `User.verifyCredentials(email, password)` sucht den User und vergleicht den Passwort-Hash. Bei falschen Daten wird ein Fehler geworfen und man landet mit Fehlermeldung wieder beim Formular.
-3. Login und Weiterleitung auf `/dashboard`.
-
-### Logout (`POST /logout`)
-
-Beendet die Session und leitet auf `/login` weiter. Logout ist bewusst ein **POST** (Button im Header in `layouts/app.edge`), damit fremde Seiten niemanden per Link ausloggen können.
-
-### Eingeloggten User verwenden
+Die ganze Datei:
 
 ```ts
-// im Controller
-async show({ auth }: HttpContext) {
-  const user = auth.getUserOrFail()
-}
+// start/routes.ts
+import { middleware } from '#start/kernel'
+import { controllers } from '#generated/controllers'
+import router from '@adonisjs/core/services/router'
+
+router.on('/').render('pages/home').as('home')
+
+router
+  .group(() => {
+    router.get('signup', [controllers.NewAccount, 'create'])
+    router.post('signup', [controllers.NewAccount, 'store'])
+
+    router.get('login', [controllers.Session, 'create'])
+    router.post('login', [controllers.Session, 'store'])
+  })
+  .use(middleware.guest())
+
+router
+  .group(() => {
+    router.on('/dashboard').render('pages/dashboard').as('dashboard')
+    router.post('logout', [controllers.Session, 'destroy'])
+
+    // NEU: Profil
+    router.get('profile', [controllers.Profile, 'show']).as('profile.show')
+    router.get('profile/edit', [controllers.Profile, 'edit']).as('profile.edit')
+    router.post('profile', [controllers.Profile, 'update']).as('profile.update')
+    router.post('profile/password', [controllers.Profile, 'updatePassword']).as('profile.password')
+    router.post('profile/avatar', [controllers.Profile, 'updateAvatar']).as('profile.avatar')
+
+    // NEU: Beiträge
+    router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')
+    router.post('posts', [controllers.Posts, 'store']).as('posts.store')
+  })
+  .use(middleware.auth())
 ```
+
+Die Route `/uploads/*` steht nicht in `routes.ts`. Sie wird von Drive selbst angelegt, weil in `config/drive.ts` `serveFiles: true` gesetzt ist:
+
+```ts
+// config/drive.ts (Auszug)
+serveFiles: true,
+routeBasePath: '/uploads',
+```
+
+In Templates und Controllern verweist man über den **Namen** auf Routen statt über die URL. Ändert sich eine URL, muss man nur `routes.ts` anpassen:
+
 ```edge
-{{-- im Template --}}
-@if(auth.user)
-  Hallo {{ auth.user.displayName }} ({{ auth.user.initials }})
+{{-- resources/views/pages/profile/show.edge --}}
+@link({ route: 'profile.edit' })
+  Profil bearbeiten
 @end
+
+{{-- resources/views/pages/posts/create.edge --}}
+@form({ route: 'posts.store', method: 'POST', enctype: 'multipart/form-data' })
+```
+```ts
+// app/controllers/new_account_controller.ts
+return response.redirect().toRoute('dashboard')
 ```
 
-### 6.1 Validator für Beiträge (`app/validators/post.ts`)
-
-Bevor ein Beitrag gespeichert wird, prüft `createPostValidator` alle Eingaben aus dem Formular. Ist etwas falsch, leitet AdonisJS automatisch zurück zum Formular. Die Fehlermeldungen stehen dann in der Session und werden mit `@field.error` neben dem jeweiligen Feld angezeigt. Im Controller kommt man nur weiter, wenn alles gültig ist.
-
-Verwendung im Controller:
+**Warum je eine GET- und eine POST-Route?** GET zeigt nur eine Seite und verändert keine Daten, man kann sie neu laden oder als Lesezeichen speichern. POST verändert Daten und wird von Shield auf ein gültiges CSRF-Token geprüft.
 
 ```ts
-const data = await request.validateUsing(createPostValidator)
-// data.title, data.caption, data.categoryIds, data.media
+// start/routes.ts
+router.get('profile/edit', [controllers.Profile, 'edit']).as('profile.edit')   // nur anzeigen
+router.post('profile', [controllers.Profile, 'update']).as('profile.update')   // speichern
+
+// config/shield.ts
+csrf: {
+  enabled: true,
+  methods: ['POST', 'PUT', 'PATCH', 'DELETE'],
+  // …
+},
 ```
 
-| Feld | Formularfeld | Regeln | Warum |
-|---|---|---|---|
-| `title` | `<input name="title">` | Pflicht, 3–100 Zeichen, Leerzeichen am Rand werden entfernt | Ein Beitrag braucht einen sinnvollen Titel. Die DB-Spalte ist `notNullable`. |
-| `caption` | `<textarea name="caption">` | optional, max. 2000 Zeichen | Die Beschreibung ist freiwillig (Spalte `nullable`). |
-| `categoryIds` | Checkboxen `name="categoryIds[]"` | 1–3 Einträge, jede ID muss in `categories` existieren, keine doppelten | Beiträge sollen über Kategorien auffindbar sein. Manipulierte IDs werden abgelehnt. |
-| `media` | `<input type="file" name="media[]" multiple>` | 1–3 Dateien, je max. 5 MB, nur jpg/jpeg/png/webp | Ein Beitrag auf einer Kreativ-Plattform braucht mindestens ein Bild. |
+**Warum `posts/create` und `posts`?** REST-Konvention: `/posts` steht für die Sammlung aller Beiträge, ein POST darauf fügt einen hinzu. `/posts/create` ist die Seite mit dem Formular. Kommt später `GET /posts/:id` für die Detailseite dazu, muss `posts/create` **vorher** stehen, sonst liest AdonisJS `create` als `:id`.
 
-**Die eckigen Klammern `[]` im Feldnamen** sorgen dafür, dass AdonisJS die Werte immer als Array liefert, auch wenn nur eine Checkbox angehakt oder nur eine Datei gewählt wurde.
-
-**Warum `vine.number()` bei Text aus dem Formular?** HTML-Formulare senden alles als Text, also `"2"` statt `2`. VineJS wandelt Zahlen-Text automatisch in eine Zahl um, damit sie später direkt für `attach()` genutzt werden kann.
-
-**`exists({ table: 'categories', column: 'id' })`** führt für jede ID eine Abfrage aus, die prüft, ob es die Kategorie gibt. Ohne diese Prüfung könnte jemand im Browser die Checkbox-Werte ändern und eine erfundene ID schicken. Spätestens beim Speichern gäbe es dann einen Fremdschlüssel-Fehler.
-
-**Datei-Prüfung:** `vine.file()` prüft Größe und Dateiendung. Die Endung allein beweist nicht, dass die Datei wirklich ein Bild ist. AdonisJS prüft zusätzlich den Inhalt (MIME-Typ), wenn die Datei angenommen wird. Der Originalname wird nie verwendet, beim Speichern bekommt jede Datei einen zufälligen Namen (siehe Controller).
-
-**Upload-Limit:** In [config/bodyparser.ts](../config/bodyparser.ts) ist `multipart.limit` auf `20mb` gesetzt. Das gilt für die **gesamte** Anfrage. Deshalb sind höchstens 3 Bilder à 5 MB erlaubt (15 MB plus Textfelder). Wer mehr Bilder erlauben will, muss beide Werte gemeinsam anpassen.
-
-### 6.2 Beitrag erstellen (`app/controllers/posts_controller.ts`)
-
-#### `create`: Formular anzeigen (`GET /posts/create`)
-
-Lädt alle Kategorien alphabetisch sortiert und übergibt sie an die View `pages/posts/create`. Dort werden daraus die Checkboxen gebaut.
-
-#### `store`: Beitrag speichern (`POST /posts`)
-
-Ablauf:
-
-1. **Eingeloggten Nutzer holen** mit `auth.getUserOrFail()`. Die Route liegt in der `auth`-Gruppe, deshalb gibt es hier immer einen Nutzer.
-2. **Eingaben prüfen** mit `createPostValidator` (siehe 6.1). Bei Fehlern geht es automatisch zurück zum Formular. Der restliche Code läuft dann gar nicht.
-3. **Bilder speichern:** Jede Datei bekommt einen zufälligen Namen (`posts/<uuid>.<endung>`) und wird mit `moveToDisk` nach `storage/posts/` verschoben. Erreichbar ist sie danach unter `/uploads/posts/<uuid>.<endung>` (siehe [config/drive.ts](../config/drive.ts)). In der Datenbank steht nur der Pfad, nicht das Bild. Als `fileType` wird der MIME-Typ gespeichert, z. B. `image/png`.
-4. **Datenbank in einer Transaktion:**
-   - Zeile in `posts` über die Beziehung `user.related('posts').create(...)` anlegen. Die `userId` wird dabei automatisch gesetzt.
-   - Kategorien über `attach()` in `post_categories` eintragen
-   - Für jedes Bild eine Zeile in `post_medias` anlegen
-5. **Erfolgsmeldung** per Flash setzen und zum Profil weiterleiten.
-
-#### Warum eine Transaktion?
-
-Ein Beitrag verteilt sich auf **drei Tabellen**. Ohne Transaktion könnte z. B. der Post angelegt werden, das Eintragen der Kategorien aber fehlschlagen. Dann gäbe es einen halben Beitrag ohne Kategorien und ohne Bilder.
-
-`db.transaction(async (trx) => { ... })` bedeutet:
-- Läuft der Block ohne Fehler durch, werden **alle** Änderungen gespeichert (Commit).
-- Wirft irgendetwas darin einen Fehler, werden **alle** Änderungen verworfen (Rollback).
-
-#### `user.useTransaction(trx)`: nicht vergessen!
-
-Der `user` wurde **vor** der Transaktion geladen (aus der Session) und weiß nichts von ihr. `user.useTransaction(trx)` hängt ihn an die Transaktion. Danach laufen alle Abfragen über `user.related(...)` darin.
-
-**Fehlt diese Zeile**, wird der Post **außerhalb** der Transaktion gespeichert. Schlägt danach z. B. `attach()` fehl, entfernt der Rollback den Post nicht. Es bliebe also doch ein halber Beitrag übrig, und das würde nicht einmal als Fehler auffallen.
-
-Der neu erstellte `post` erbt die Transaktion automatisch. Deshalb laufen auch `post.related('categories').attach(...)` und `post.related('media').createMany(...)` darin, ohne dass man etwas zusätzlich angeben muss.
-
-#### Aufräumen bei Fehlern
-
-Dateien auf der Festplatte gehören **nicht** zur Datenbank-Transaktion, ein Rollback löscht sie also nicht. Deshalb:
-
-- werden die Bilder **vor** der Transaktion gespeichert und ihre Pfade in `savedFiles` gemerkt,
-- löscht der `catch`-Block bei einem Fehler (beim Upload oder in der Datenbank) alle schon gespeicherten Bilder wieder,
-- wird der Fehler danach mit `throw error` weitergeworfen. So zeigt AdonisJS die normale Fehlerseite, und der Fehler landet im Log.
-
-`Promise.allSettled` statt `Promise.all`: Falls das Löschen einer Datei fehlschlägt, werden die anderen trotzdem gelöscht, und der ursprüngliche Fehler bleibt erhalten.
-
-#### Sicherheit
-
-- Der Besitzer des Beitrags kommt **immer** aus der Session (`auth.getUserOrFail()` → `user.related('posts')`), nie aus dem Formular. So kann niemand im Namen eines anderen posten.
-- Es werden nur die geprüften Felder aus dem Validator verwendet, nie `request.all()`.
-- Originale Dateinamen werden nicht verwendet (sie könnten Sonderzeichen oder Pfadangaben wie `../` enthalten).
+```ts
+// start/routes.ts – so sollte es später aussehen
+router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')   // zuerst
+router.get('posts/:id', [controllers.Posts, 'show']).as('posts.show')          // danach (noch nicht vorhanden)
+router.post('posts', [controllers.Posts, 'store']).as('posts.store')
+```
 
 ---
 
-## 7. Datenbank
-
-### 7.1 Einrichtung
+## 7. Datenbank: Tabellen und Beziehungen
 
 - **Datenbank:** SQLite, Datei `tmp/db.sqlite3`
-- **Konfiguration:** [config/database.ts](../config/database.ts). Dort sind auch PostgreSQL, MySQL, MSSQL und libSQL als auskommentierte Vorlagen enthalten, falls später gewechselt werden soll.
-- Im Dev-Modus werden alle SQL-Abfragen formatiert im Terminal ausgegeben (`debug: app.inDev`, `prettyPrintDebugQueries`).
+- **Konfiguration:** [config/database.ts](../config/database.ts)
 
-### 7.2 Migrations, Schema und Models
-
-Die Datenbank wird in **drei Schichten** beschrieben:
-
-```
-database/migrations/*.ts   ──node ace migration:run──►   Tabellen in tmp/db.sqlite3
-                                                                │
-                                                                ▼ (wird automatisch ausgelesen)
-                                                        database/schema.ts
-                                                     (UserSchema, PostSchema, …)
-                                                                │
-                                                                ▼ extends
-                                                        app/models/*.ts
-                                                  (User, Post, … + Beziehungen)
+```ts
+// config/database.ts (Auszug)
+connection: 'sqlite',
+connections: {
+  sqlite: {
+    client: 'better-sqlite3',
+    connection: {
+      filename: app.tmpPath('db.sqlite3'),
+    },
+    // …
+  },
+},
 ```
 
-1. **Migrations** ([database/migrations/](../database/migrations/)) beschreiben, welche Tabellen und Spalten es gibt. Jede Migration hat `up()` (anlegen) und `down()` (rückgängig machen). Sie werden in der Reihenfolge ihres Zeitstempels im Dateinamen ausgeführt.
-2. **`database/schema.ts`** wird nach jeder Migration **automatisch neu erzeugt**. Darin steht pro Tabelle eine Klasse mit allen Spalten als TypeScript-Properties (in camelCase, z. B. `display_name` → `displayName`). **Diese Datei nie von Hand bearbeiten**, Änderungen werden beim nächsten Lauf überschrieben.
-3. **Models** ([app/models/](../app/models/)) erben von diesen Klassen und ergänzen nur noch **Beziehungen** und eigene Methoden.
-
-Wichtig: Spalten werden **nur in der Migration** geändert, nie im Model. Danach `node ace migration:run` (neue Migration) bzw. `node ace migration:fresh --seed` (bestehende Migration geändert, löscht alle Daten).
-
-### 7.3 Tabellen
+### 7.1 Tabellen
 
 #### `users` – Benutzerkonten
 
@@ -398,10 +2488,34 @@ Wichtig: Spalten werden **nur in der Migration** geändert, nie im Model. Danach
 | `email` | string | Pflicht, **eindeutig** |
 | `password` | string | Pflicht, scrypt-Hash (wird nie ausgegeben: `serializeAs: null`) |
 | `display_name` | string | Pflicht, öffentlicher Anzeigename |
-| `avatar_url` | string | optional, Profilbild |
+| `avatar_url` | string | optional, Pfad des Profilbilds in `storage/` (z. B. `avatars/<uuid>.png`) |
 | `bio` | text | optional, Profilbeschreibung |
 | `created_at` | timestamp | Pflicht, Standard: jetzt |
 | `updated_at` | timestamp | optional, wird bei Änderungen automatisch gesetzt |
+
+```ts
+// database/migrations/1758943358073_create_users_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.string('email').notNullable().unique()
+  table.string('password').notNullable()
+  table.string('display_name').notNullable()
+  table.string('avatar_url').nullable()
+  table.text('bio').nullable()
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+  table.timestamp('updated_at').nullable()
+})
+```
+
+`serializeAs: null` und das automatische Setzen von `updated_at` stehen in der generierten Schema-Klasse:
+
+```ts
+// database/schema.ts (Auszug)
+@column({ serializeAs: null })
+declare password: string
+@column.dateTime({ autoCreate: true, autoUpdate: true })
+declare updatedAt: DateTime | null
+```
 
 #### `posts` – Beiträge
 
@@ -413,16 +2527,38 @@ Wichtig: Spalten werden **nur in der Migration** geändert, nie im Model. Danach
 | `caption` | text | optional, Beschreibung |
 | `created_at` / `updated_at` | timestamp | wie bei `users` |
 
-#### `post_medias` – Bilder/Dateien eines Beitrags
+```ts
+// database/migrations/1794570480731_create_posts_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.integer('user_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.string('title').notNullable()
+  table.text('caption').nullable()
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+  table.timestamp('updated_at').nullable()
+})
+```
+
+#### `post_medias` – Bilder eines Beitrags
 
 | Spalte | Typ | Eigenschaften |
 |---|---|---|
 | `id` | integer | Primärschlüssel |
 | `post_id` | integer | Pflicht, → `posts.id`, CASCADE |
-| `file_url` | string | Pflicht, Pfad/URL der Datei |
-| `file_type` | string | Pflicht, z. B. `image/jpeg` |
+| `file_url` | string | Pflicht, Pfad in `storage/` (z. B. `posts/<uuid>.jpg`) |
+| `file_type` | string | Pflicht, MIME-Typ, z. B. `image/jpeg` |
 
-Ein Beitrag kann mehrere Medien haben (z. B. eine Bildergalerie).
+```ts
+// database/migrations/1794570481701_create_post_medias_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.integer('post_id').unsigned().notNullable()
+    .references('id').inTable('posts').onDelete('CASCADE')
+  table.string('file_url').notNullable()
+  table.string('file_type').notNullable()
+})
+```
 
 #### `categories` – Kategorien
 
@@ -433,16 +2569,36 @@ Ein Beitrag kann mehrere Medien haben (z. B. eine Bildergalerie).
 | `icon` | string | optional, z. B. ein Lucide-Iconname |
 | `created_at` / `updated_at` | timestamp | optional |
 
-Der Seeder legt die Kategorien **Fotografie**, **Illustration** und **Design** an.
+```ts
+// database/migrations/1794570479466_create_categories_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.string('name').notNullable().unique()
+  table.string('icon').nullable()
+  table.timestamp('created_at')
+  table.timestamp('updated_at')
+})
+```
 
-#### `post_categories` – Verbindung Beitrag ↔ Kategorie (n:m)
+#### `post_categories` – Beitrag ↔ Kategorie (n:m)
 
 | Spalte | Typ | Eigenschaften |
 |---|---|---|
 | `post_id` | integer | → `posts.id`, CASCADE |
 | `category_id` | integer | → `categories.id`, CASCADE |
 
-Primärschlüssel: (`post_id`, `category_id`). Dadurch kann ein Beitrag einer Kategorie nur einmal zugeordnet sein.
+Primärschlüssel: (`post_id`, `category_id`). Ein Beitrag kann einer Kategorie nur einmal zugeordnet sein.
+
+```ts
+// database/migrations/1794570482502_create_post_categories_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.integer('post_id').unsigned().notNullable()
+    .references('id').inTable('posts').onDelete('CASCADE')
+  table.integer('category_id').unsigned().notNullable()
+    .references('id').inTable('categories').onDelete('CASCADE')
+  table.primary(['post_id', 'category_id'])
+})
+```
 
 #### `likes` – User liked Beitrag (n:m)
 
@@ -454,7 +2610,19 @@ Primärschlüssel: (`post_id`, `category_id`). Dadurch kann ein Beitrag einer Ka
 
 Primärschlüssel: (`user_id`, `post_id`). Jeder User kann einen Beitrag nur einmal liken.
 
-#### `follows` – User folgt User (n:m auf sich selbst)
+```ts
+// database/migrations/1794570483305_create_likes_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.integer('user_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.integer('post_id').unsigned().notNullable()
+    .references('id').inTable('posts').onDelete('CASCADE')
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+  table.primary(['user_id', 'post_id'])
+})
+```
+
+#### `follows` – User folgt User
 
 | Spalte | Typ | Eigenschaften |
 |---|---|---|
@@ -463,6 +2631,18 @@ Primärschlüssel: (`user_id`, `post_id`). Jeder User kann einen Beitrag nur ein
 | `created_at` | timestamp | Pflicht, Standard: jetzt |
 
 Primärschlüssel: (`follower_id`, `followed_id`).
+
+```ts
+// database/migrations/1794570484133_create_follows_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.integer('follower_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.integer('followed_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+  table.primary(['follower_id', 'followed_id'])
+})
+```
 
 #### `comments` – Kommentare
 
@@ -473,6 +2653,19 @@ Primärschlüssel: (`follower_id`, `followed_id`).
 | `user_id` | integer | Pflicht, → `users.id`, CASCADE |
 | `content` | text | Pflicht |
 | `created_at` | timestamp | Pflicht, Standard: jetzt |
+
+```ts
+// database/migrations/1794570484927_create_comments_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.integer('post_id').unsigned().notNullable()
+    .references('id').inTable('posts').onDelete('CASCADE')
+  table.integer('user_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.text('content').notNullable()
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+})
+```
 
 #### `notifications` – Benachrichtigungen
 
@@ -487,9 +2680,56 @@ Primärschlüssel: (`follower_id`, `followed_id`).
 | `is_read` | boolean | Pflicht, Standard: `false` |
 | `created_at` | timestamp | Pflicht, Standard: jetzt |
 
+```ts
+// database/migrations/1794570485737_create_notifications_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.increments('id')
+  table.integer('user_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.integer('actor_id').unsigned().notNullable()
+    .references('id').inTable('users').onDelete('CASCADE')
+  table.string('type').notNullable() // 'like', 'comment' oder 'follow'
+  table.integer('post_id').unsigned().nullable()
+    .references('id').inTable('posts').onDelete('CASCADE')
+  table.integer('comment_id').unsigned().nullable()
+    .references('id').inTable('comments').onDelete('CASCADE')
+  table.boolean('is_read').notNullable().defaultTo(false)
+  table.timestamp('created_at').notNullable().defaultTo(this.now())
+})
+```
+
 Beispiel: Anna liked einen Beitrag von Ben → `user_id = Ben`, `actor_id = Anna`, `type = 'like'`, `post_id = <Beitrag>`.
 
-### 7.4 Beziehungsdiagramm
+```ts
+// so würde die Zeile später angelegt (noch nicht im Projekt)
+await Notification.create({ userId: ben.id, actorId: anna.id, type: 'like', postId: post.id })
+```
+
+#### `rate_limits` – Zähler des Limiters
+
+| Spalte | Typ | Eigenschaften |
+|---|---|---|
+| `key` | string(255) | Primärschlüssel, z. B. `login_127.0.0.1_anna@example.com` |
+| `points` | integer | Anzahl der gezählten Versuche |
+| `expire` | bigint | Zeitpunkt, an dem der Zähler abläuft |
+
+```ts
+// database/migrations/1794757770303_create_rate_limits_table.ts
+this.schema.createTable(this.tableName, (table) => {
+  table.string('key', 255).notNullable().primary()
+  table.integer('points', 9).notNullable().defaultTo(0)
+  table.bigint('expire').unsigned()
+})
+```
+
+Wird nur vom Paket `@adonisjs/limiter` beschrieben und gelesen, nie direkt im eigenen Code. Der Schlüssel kommt aus dem `SessionController`:
+
+```ts
+// app/controllers/session_controller.ts
+const key = `login_${request.ip()}_${email}`
+```
+
+### 7.2 Beziehungsdiagramm
 
 ```mermaid
 erDiagram
@@ -509,123 +2749,170 @@ erDiagram
     comments |o--o{ notifications : "optional"
 ```
 
-### 7.5 Löschverhalten (CASCADE)
+### 7.3 Löschverhalten (CASCADE)
 
 Alle Fremdschlüssel haben `onDelete('CASCADE')`. Wird ein Eintrag gelöscht, löscht die Datenbank alles, was daran hängt, automatisch mit:
+
+```ts
+// database/migrations/1794570480731_create_posts_table.ts
+table.integer('user_id').unsigned().notNullable()
+  .references('id').inTable('users').onDelete('CASCADE')
+```
 
 - **User löschen** → seine Posts (und damit deren Medien, Kommentare, Likes, Kategoriezuordnungen), seine Kommentare, Likes, Follows und Benachrichtigungen
 - **Post löschen** → Medien, Kommentare, Likes, Kategoriezuordnungen, zugehörige Benachrichtigungen
 - **Kommentar löschen** → zugehörige Benachrichtigungen
 
-### 7.6 Seeder
-
-[database/seeders/category_seeder.ts](../database/seeders/category_seeder.ts) legt die Startkategorien an. Ausführen mit `node ace db:seed`. Wenn man ihn zweimal ausführt, gibt es einen Fehler, weil `categories.name` eindeutig sein muss. Zum Zurücksetzen `node ace migration:fresh --seed` verwenden.
-
----
-
-## 8. Models und Beziehungen
-
-Alle Models liegen in [app/models/](../app/models/). Für die Verbindungstabellen `likes`, `follows` und `post_categories` gibt es **kein eigenes Model**, sie werden über `manyToMany`-Beziehungen angesprochen.
-
-| Model | Tabelle | Beziehungen |
-|---|---|---|
-| `User` | `users` | `posts` (hasMany), `comments` (hasMany), `notifications` (hasMany), `likedPosts` (manyToMany über `likes`), `following` / `followers` (manyToMany über `follows`) |
-| `Post` | `posts` | `user` (belongsTo), `media` (hasMany → `PostMedia`), `comments` (hasMany), `categories` (manyToMany über `post_categories`), `likedBy` (manyToMany über `likes`) |
-| `PostMedia` | `post_medias` | `post` (belongsTo) |
-| `Category` | `categories` | `posts` (manyToMany über `post_categories`) |
-| `Comment` | `comments` | `user` (belongsTo), `post` (belongsTo) |
-| `Notification` | `notifications` | `user` (belongsTo, Empfänger), `actor` (belongsTo, Fremdschlüssel `actorId`), `post` (belongsTo), `comment` (belongsTo) |
-
-> **Stand 25.11.2026:** Im `User`-Model ist von den oben genannten Beziehungen aktuell nur **`posts`** im Code vorhanden. `comments`, `notifications`, `likedPosts`, `following` und `followers` fehlen. Sie wurden im Commit `a209b9f` entfernt und müssen noch geklärt bzw. wiederhergestellt werden.
-
-### Besonderheiten
-
-- **`User`** wird mit `compose(UserSchema, withAuthFinder(hash))` gebaut. Das ergänzt automatisches Passwort-Hashing und `User.verifyCredentials()`.
-- **`User.initials`** (Getter) gibt die Initialen zurück: die Anfangsbuchstaben der ersten beiden Wörter von `displayName` („Ada Lovelace“ → „AL“), bei nur einem Wort die ersten zwei Buchstaben („Ada“ → „AD“).
-- **`following` / `followers`** verwenden dieselbe Tabelle `follows`, nur mit vertauschten Spalten:
-  - `following`: Leute, denen ich folge (`follower_id = ich`)
-  - `followers`: Leute, die mir folgen (`followed_id = ich`)
-
-### Beispiele
+**Achtung:** CASCADE löscht nur Zeilen in der Datenbank, nicht die Bilddateien in `storage/`. Wer später das Löschen von Beiträgen oder Konten einbaut, muss die Dateien selbst mit `drive.use().delete(...)` entfernen. So wird es heute schon beim Profilbild gemacht:
 
 ```ts
-import User from '#models/user'
-import Post from '#models/post'
-import Category from '#models/category'
-
-// Beitrag mit Bildern und Kategorien anlegen
-const post = await user.related('posts').create({ title: 'Sonnenuntergang', caption: 'Am Rhein' })
-await post.related('media').create({ fileUrl: '/uploads/sunset.jpg', fileType: 'image/jpeg' })
-const foto = await Category.findByOrFail('name', 'Fotografie')
-await post.related('categories').attach([foto.id])
-
-// Feed: neueste Beiträge mit Autor, Medien, Kategorien und Anzahl der Likes/Kommentare
-const posts = await Post.query()
-  .preload('user')
-  .preload('media')
-  .preload('categories')
-  .withCount('likedBy')
-  .withCount('comments')
-  .orderBy('created_at', 'desc')
-// Zugriff auf die Zahlen: post.$extras.likedBy_count, post.$extras.comments_count
-
-// Liken / Like entfernen
-await user.related('likedPosts').attach([post.id])
-await user.related('likedPosts').detach([post.id])
-
-// Folgen / Entfolgen
-await user.related('following').attach([otherUser.id])
-await user.related('following').detach([otherUser.id])
-
-// Kommentieren und Benachrichtigung anlegen
-const comment = await post.related('comments').create({ userId: user.id, content: 'Tolles Bild!' })
-await Notification.create({
-  userId: post.userId, actorId: user.id, type: 'comment', postId: post.id, commentId: comment.id,
-})
-
-// Ungelesene Benachrichtigungen eines Users
-const unread = await user.related('notifications').query()
-  .where('is_read', false)
-  .preload('actor')
-  .orderBy('created_at', 'desc')
+// app/controllers/profile_controller.ts
+if (user.avatarUrl) {
+  await drive.use().delete(user.avatarUrl)
+}
 ```
 
 ---
 
-## 9. Frontend: Views, Komponenten, CSS, JavaScript
+## 8. Frontend: Views, Komponenten, CSS
 
-### 9.1 Seiten (`resources/views/pages/`)
+### 8.1 Seiten (`resources/views/pages/`)
 
-| Datei | Beschreibung |
-|---|---|
-| `home.edge` | Startseite (noch die Willkommensseite aus dem AdonisJS-Starter-Kit) |
-| `dashboard.edge` | Dashboard nach dem Login (noch leer) |
-| `auth/signup.edge` | Registrierungsformular (Anzeigename, E-Mail, Passwort, Passwort bestätigen) |
-| `auth/login.edge` | Login-Formular |
-| `posts/create.edge` | Formular „Beitrag erstellen“ (Bilder, Titel, Beschreibung, Kategorien) |
-| `errors/not_found.edge` | 404-Seite |
-| `errors/server_error.edge` | 500-Seite |
+| Datei | Gerendert von | Beschreibung |
+|---|---|---|
+| `home.edge` | Route `/` | Startseite (noch die Willkommensseite aus dem Starter-Kit) |
+| `dashboard.edge` | Route `/dashboard` | Dashboard nach dem Login (noch leer) |
+| `auth/signup.edge` | `NewAccountController.create` | Registrierung (Anzeigename, E-Mail, Passwort, Passwort bestätigen) |
+| `auth/login.edge` | `SessionController.create` | Login |
+| `profile/show.edge` | `ProfileController.show` | Eigenes Profil: Profilbild oder Initialen, Name, Bio, Link „Profil bearbeiten“ |
+| `profile/edit.edge` | `ProfileController.edit` | Drei Formulare: Profilbild (`profile.avatar`), Name/E-Mail/Bio (`profile.update`), Passwort (`profile.password`) |
+| `posts/create.edge` | `PostsController.create` | Formular „Beitrag erstellen“ (Bilder, Titel, Beschreibung, Kategorien) |
+| `errors/not_found.edge` | Exception-Handler | 404-Seite (nur in Produktion) |
+| `errors/server_error.edge` | Exception-Handler | 500-Seite (nur in Produktion) |
 
-### 9.2 Layouts (`resources/views/components/layouts/`)
+Der Pfad der View ergibt sich aus dem Aufruf von `render`:
+
+```ts
+// app/controllers/profile_controller.ts
+return view.render('pages/profile/show', { user })   // → resources/views/pages/profile/show.edge
+```
+
+Die drei Formulare in `profile/edit.edge`:
+
+```edge
+{{-- resources/views/pages/profile/edit.edge (Auszug) --}}
+@form({ route: 'profile.avatar', method: 'POST', enctype: 'multipart/form-data' })
+  {{-- … Profilfoto --}}
+@end
+
+@form({ route: 'profile.update', method: 'POST' })
+  {{-- … Anzeigename, E-Mail, Bio --}}
+@end
+
+@form({ route: 'profile.password', method: 'POST' })
+  {{-- … aktuelles Passwort, neues Passwort, Wiederholung --}}
+@end
+```
+
+Hochgeladene Bilder werden im Template mit dem Präfix `/uploads/` angezeigt:
+
+```edge
+{{-- resources/views/pages/profile/edit.edge --}}
+<img src="/uploads/{{ user.avatarUrl }}" alt="Aktuelles Profilbild" …>
+```
+
+### 8.2 Layouts (`resources/views/components/layouts/`)
 
 Layouts sind das Grundgerüst einer Seite (`<html>`, `<head>`, Header). Eine Seite benutzt ein Layout so:
 
 ```edge
+{{-- resources/views/pages/dashboard.edge --}}
 @layouts.app({ title: 'Dashboard' })
-  ... Inhalt der Seite ...
+  @page()
+    ... Inhalt der Seite ...
+  @end
 @end
+```
+
+Im Layout wird der Inhalt der Seite an der Stelle `$slots.main()` eingesetzt:
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+<main class="page-content">
+  {{{ await $slots.main() }}}
+</main>
 ```
 
 | Layout | Verwendung |
 |---|---|
-| `app.edge` | Seiten für eingeloggte Nutzer: Header mit Logo, Theme-Umschalter, Logout-Button und eine Navigation. Neue Menüpunkte trägt man oben in der Liste `nav` ein. |
-| `auth.edge` | Login/Registrierung: zweispaltig, links das Formular, rechts eine Infospalte |
-| `marketing.edge` | Öffentliche Seiten wie die Startseite |
+| `app.edge` | Seiten für eingeloggte Nutzer: Header mit Logo und Logout-Button, Navigation (Sidebar bzw. Leiste auf dem Handy). Beide Menüs werden aus der Liste `nav` oben in der Datei gebaut. Einträge mit `route: null` sind noch nicht klickbar. |
+| `auth.edge` | Login/Registrierung: Logo, zwei Reiter „Anmelden“/„Registrieren“, darunter das Formular |
+| `marketing.edge` | Öffentliche Seiten wie die Startseite. Enthält als einziges Layout den Theme-Umschalter. |
 | `settings.edge` | Vorlage für Einstellungsseiten (noch nicht verwendet) |
 
-### 9.3 Komponenten (`resources/views/components/`)
+Die Liste `nav` und wie daraus die Menüpunkte werden:
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+@let(nav = [
+  { label: 'Startseite', route: 'dashboard', icon: 'lucide:house' },
+  { label: 'Beitrag erstellen', route: 'posts.create', icon: 'lucide:plus' },
+  { label: 'Benachrichtigungen', route: null, icon: 'lucide:bell' },
+  { label: 'Kalender', route: null, icon: 'lucide:calendar' },
+  { label: 'Profil', route: null, icon: 'lucide:user' },
+])
+
+{{-- … --}}
+@each(item in nav)
+  @if(item.route)
+    @navLink({ route: item.route, class: 'sidebar__item' })
+      @svg(item.icon, { width: 20, height: 20 })
+      <span>{{ item.label }}</span>
+    @end
+  @else
+    <span class="sidebar__item is-disabled">
+      @svg(item.icon, { width: 20, height: 20 })
+      <span>{{ item.label }}</span>
+    </span>
+  @end
+@end
+```
+
+Die Reiter in `auth.edge`:
+
+```edge
+{{-- resources/views/components/layouts/auth.edge --}}
+<nav class="auth-tabs" aria-label="Anmelden oder Registrieren">
+  @navLink({ route: 'session.create', class: 'auth-tab' })
+    Anmelden
+  @end
+  @navLink({ route: 'new_account.create', class: 'auth-tab' })
+    Registrieren
+  @end
+</nav>
+```
+
+Der Theme-Umschalter in `marketing.edge`:
+
+```edge
+{{-- resources/views/components/layouts/marketing.edge --}}
+<div class="header__right">
+  @!themeToggle()
+  {{-- … --}}
+</div>
+```
+
+### 8.3 Komponenten (`resources/views/components/`)
 
 Wiederverwendbare Bausteine. Der Dateipfad ergibt den Namen: `components/field/label.edge` → `@field.label()`. Das `!` in `@!komponente()` bedeutet, dass die Komponente keinen Inhalt zwischen Start- und End-Tag hat.
+
+```edge
+@!field.label({ text: 'E-Mail' })          {{-- ohne Inhalt, kein @end --}}
+
+@link({ route: 'profile.edit' })           {{-- mit Inhalt, braucht @end --}}
+  Profil bearbeiten
+@end
+```
 
 | Komponente | Zweck |
 |---|---|
@@ -637,110 +2924,455 @@ Wiederverwendbare Bausteine. Der Dateipfad ergibt den Namen: `components/field/l
 | `@button({ text, variant, size, block })` | Button (`variant`: z. B. `primary`, `secondary`) |
 | `@link({ route })` | Link über einen Routennamen |
 | `@navLink({ route })` | Navigationslink, wird automatisch als aktiv markiert (`aria-current`) |
-| `@alert.root/.title/.description` | Hinweisboxen (z. B. für Flash-Messages) |
+| `@alert.root/.title/.description` | Hinweisboxen (nutzt die Alpine-Komponente `alert`) |
 | `@avatar({ src, initials })` | Profilbild oder ersatzweise die Initialen |
-| `@logo`, `@themeToggle`, `@page`, `@section` | Logo, Hell/Dunkel-Umschalter, Seiten- und Abschnittscontainer |
+| `@logo`, `@themeToggle`, `@page`, `@section` | Logo, Hell/Dunkel-Umschalter (nutzt `themeToggle`), Seiten- und Abschnittscontainer |
+
+**`@form`** baut die Attribute aus dem Routennamen und fügt bei allem außer GET das CSRF-Feld ein:
+
+```edge
+{{-- resources/views/components/form/index.edge --}}
+@let(formProps = $props.get('route')
+  ? formAttributes($props.get('route'), $props.get('routeParams'), $props.get('routeOptions'))
+  : {
+      method: $props.get('method'),
+      action: $props.get('action'),
+    })
+<form {{
+  $props
+    .except(['action', 'method', 'route', 'routeParams', 'routeOptions'])
+    .merge(formProps)
+    .toAttrs()
+}}>
+  @if(formProps.method !== 'GET')
+    {{ csrfField() }}
+  @end
+  {{{ await $slots.main() }}}
+</form>
+```
+
+**`@field.root`** gibt Name, ID, alten Wert und Fehler an die Kinder weiter (`@inject`):
+
+```edge
+{{-- resources/views/components/field/root.edge (Auszug) --}}
+@let(fieldKey = $props.get('name'))
+@inject({
+  name: fieldKey,
+  id: $props.get('id') ?? fieldKey,
+  oldValue: old(fieldKey) || '',
+  errors: flashMessages.get('inputErrorsBag', {})[fieldKey],
+  hasErrors: fieldKey in flashMessages.get('inputErrorsBag', {}),
+})
+```
+
+**`@input.control`** setzt den alten Wert wieder ein, außer bei Passwort, Datei, Checkbox und Radio:
+
+```edge
+{{-- resources/views/components/input/control.edge (Auszug) --}}
+@let(useOldValue = !['password', 'file', 'checkbox', 'radio'].includes($props.get('type')))
+@let(inputValue = useOldValue
+  ? $context.oldValue || $props.get('value') || ''
+  : $props.get('value') || '')
+```
+
+**`@button`** setzt die CSS-Klassen aus `variant`, `size` und `block`:
+
+```edge
+{{-- resources/views/components/button.edge (Auszug) --}}
+@let(variant = $props.get('variant', 'primary'))
+@let(sizeMod = $props.get('size') === 'sm' ? 'btn--sm' : '')
+@let(block = $props.get('block') ? 'btn--block' : '')
+@let(classes = ['btn', `btn--${variant}`, sizeMod, block].filter(Boolean))
+```
+
+**`@link`** baut die URL aus dem Routennamen:
+
+```edge
+{{-- resources/views/components/link.edge (Auszug) --}}
+@let(linkHref = $props.has('href')
+  ? $props.get('href')
+  : $props.get('route')
+    ? urlFor($props.get('route'), $props.get('routeParams'), $props.get('routeOptions'))
+    : undefined)
+```
+
+**`@navLink`** markiert sich selbst als aktiv, wenn die aktuelle URL passt:
+
+```edge
+{{-- resources/views/components/nav_link.edge (Auszug) --}}
+@let(linkHref = urlFor($props.get('route')))
+@let(currentPath = request.url())
+@let(isActive = $props.get('exact')
+  ? currentPath === linkHref
+  : currentPath === linkHref || currentPath.startsWith(`${linkHref}/`))
+
+<a {{
+  $props
+    .except(['route', 'exact'])
+    .merge({ href: linkHref, 'aria-current': isActive ? 'page' : false })
+    .toAttrs()
+}}>
+```
+
+**`@avatar`** zeigt das Bild oder ersatzweise die Initialen:
+
+```edge
+{{-- resources/views/components/avatar.edge --}}
+@if($props.get('src'))
+  <img {{ $props.except(['initials', 'name']).merge({ class: classes }).toAttrs() }} />
+@elseif(nameInitials)
+  <span …>
+    {{ nameInitials.toUpperCase() }}
+  </span>
+@end
+```
 
 Typisches Formularfeld:
 
 ```edge
+{{-- resources/views/pages/profile/edit.edge --}}
 @field.root({ name: 'email' })
   @!field.label({ text: 'E-Mail' })
-  @!input.control({ type: 'email' })
+  @!input.control({ type: 'email', value: user.email, autocomplete: 'email' })
   @!field.error()
 @end
 ```
 
-### 9.3.1 Seite „Beitrag erstellen“ (`pages/posts/create.edge`)
+**Korrektur in `components/field/root.edge`:** Dort stand früher `@if($context.groupCounter)`. Checkbox- und Radio-Gruppen starten den Zähler bei `0`, und `0` gilt in JavaScript als „falsch“. Dadurch bekamen Checkboxen kein `name`, keine `id` und kein `checked` und wurden nicht mitgeschickt. Jetzt steht dort `@if($context.groupCounter !== undefined)`.
 
-Die Seite wird von `PostsController.create` gerendert und bekommt die Liste `categories` übergeben (siehe 6.2). Das Formular schickt an `posts.store`.
+```edge
+{{-- resources/views/components/checkbox/group.edge – Zähler startet bei 0 --}}
+@inject({
+  name: `${fieldKey}[]`,
+  id: $props.get('id') ?? fieldKey,
+  groupCounter: 0,
+  // …
+})
 
-**`enctype: 'multipart/form-data'`** ist Pflicht. Ohne diese Angabe schickt der Browser nur die Dateinamen statt der Dateien.
-
-| Bereich | Formularfeld | Besonderheit |
-|---|---|---|
-| Bilder | `<input type="file" name="media[]" multiple>` | `accept` filtert im Dateidialog auf Bilder. Das ist nur Komfort, die echte Prüfung macht der Validator. |
-| Titel | `name="title"` | `maxlength`/`required` geben schon im Browser einen Hinweis. Auch hier entscheidet der Validator. |
-| Beschreibung | `name="caption"` | optional |
-| Kategorien | Checkboxen `name="categoryIds[]"` | werden in einer Schleife aus `categories` gebaut |
-
-**Warum wird bei `@field.root({ name: 'media' })` trotzdem `name: 'media[]'` an `@input.control` übergeben?** `field.root` braucht den Namen **ohne** `[]`, um die Fehlermeldungen zu finden (der Validator meldet sie unter `media`). Das Eingabefeld selbst braucht den Namen **mit** `[]`, damit AdonisJS die Dateien immer als Array liefert. Ein direkt übergebenes `name` überschreibt den Namen aus `field.root`.
-
-**Fehler zu einzelnen Dateien:** Ist z. B. das zweite Bild zu groß, meldet VineJS den Fehler unter `media.1`. `@field.error()` zeigt nur Fehler für `media` an. Deshalb sammelt die Seite alle Fehler, deren Schlüssel mit `media.` beginnt, und zeigt sie darunter an.
-
-**Checkboxen und alte Werte:** Nach einem Validierungsfehler gibt `old('categoryIds')` die angehakten IDs als **Text** zurück (z. B. `['1', '3']`). Deshalb bekommt jede Checkbox `value: String(category.id)`. Mit einer Zahl würde der Vergleich nicht klappen, und die Haken wären nach einem Fehler weg.
-
-**Bilder nach einem Fehler:** Browser erlauben nicht, ein Dateifeld vorzubefüllen. Nach einem Validierungsfehler muss man die Bilder neu auswählen. Titel, Beschreibung und Kategorien bleiben erhalten.
-
-**Menüpunkt:** In `layouts/app.edge` zeigt „Beitrag erstellen“ in der Liste `nav` auf `posts.create`.
-
-#### Korrektur in `components/field/root.edge`
-
-Bisher stand dort `@if($context.groupCounter)`. `@checkbox.group` und `@radio.group` starten den Zähler bei `0`, und `0` gilt in JavaScript als „falsch“. Dadurch wurde der Gruppen-Fall nie erkannt, und die Checkboxen bekamen **kein `name`, keine `id` und kein `checked`**. Der Browser hat sie also gar nicht mitgeschickt. Jetzt steht dort `@if($context.groupCounter !== undefined)`. Damit funktionieren Checkbox- und Radio-Gruppen.
-
-### 9.4 Flash-Messages
-
-[partials/flash_alerts.edge](../resources/views/partials/flash_alerts.edge) zeigt Meldungen an, die ein Controller vor einer Weiterleitung setzt. Sie verschwinden nach 5 Sekunden automatisch:
-
-```ts
-session.flash('success', 'Beitrag veröffentlicht!')
-session.flash('error', 'Etwas ist schiefgelaufen.')
+{{-- resources/views/components/field/root.edge – korrigierte Prüfung --}}
+@if($context.groupCounter !== undefined)
+  @assign($context.groupCounter = $context.groupCounter + 1)
+  @inject({
+    ...$context,
+    id: `${$context.id}_${$context.groupCounter}`,
+  })
+@else
+  {{-- … --}}
+@end
 ```
 
-### 9.5 CSS und JavaScript
+### 8.4 Seite „Beitrag erstellen“ (`pages/posts/create.edge`)
 
-- **[resources/css/app.css](../resources/css/app.css)**: das gesamte Styling, mit CSS-Variablen für Hell- und Dunkelmodus (`data-theme` am `<html>`-Tag).
-- **[resources/js/app.js](../resources/js/app.js)**: Alpine.js mit zwei Komponenten:
-  - `alert`: blendet Hinweise ein und nach 5 s wieder aus
-  - `themeToggle`: schaltet zwischen hell und dunkel um und speichert die Wahl im Cookie `app_theme` (1 Jahr). Der Server liest das Cookie aus, damit die Seite gleich im richtigen Modus lädt.
-- Beide Dateien werden von **Vite** gebündelt und im Layout mit `@vite([...])` eingebunden.
-- **Icons:** `@svg('lucide:icon-name', { width: 16, height: 16 })`. Alle Lucide-Icons sind verfügbar (eingerichtet in [start/view.ts](../start/view.ts)).
+- **`enctype: 'multipart/form-data'`** ist Pflicht. Ohne diese Angabe schickt der Browser nur die Dateinamen statt der Dateien.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@form({ route: 'posts.store', method: 'POST', enctype: 'multipart/form-data' })
+```
+
+- `accept` am Dateifeld und `maxlength`/`required` am Titel sind nur Komfort im Browser. Die echte Prüfung macht der Validator.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@!input.control({
+  type: 'file',
+  name: 'media[]',
+  multiple: true,
+  accept: 'image/jpeg,image/png,image/webp',
+})
+{{-- … --}}
+@!input.control({ maxlength: 100, required: true })
+```
+
+- **`@field.root({ name: 'media' })` mit `name: 'media[]'` am Eingabefeld:** `field.root` braucht den Namen ohne `[]`, um die Fehlermeldungen zu finden. Das Eingabefeld braucht ihn mit `[]`, damit AdonisJS die Dateien immer als Array liefert.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@field.root({ name: 'media' })
+  @!field.label({ text: 'Bilder' })
+  @!input.control({ type: 'file', name: 'media[]', multiple: true, … })
+  @!field.error()
+  {{-- … --}}
+@end
+```
+
+- **Fehler zu einzelnen Dateien:** Ist z. B. das zweite Bild zu groß, meldet VineJS den Fehler unter `media.1`. Die Seite sammelt alle Fehler, deren Schlüssel mit `media.` beginnt, und zeigt sie unter dem Feld an.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@let(errorsBag = flashMessages.get('inputErrorsBag', {}))
+@let(fileErrors = Object.keys(errorsBag)
+  .filter((key) => key.startsWith('media.'))
+  .flatMap((key) => errorsBag[key]))
+@if(fileErrors.length)
+  <span class="field__error">
+    @each(message in fileErrors)
+      {{ message }}
+    @end
+  </span>
+@end
+```
+
+- **Checkboxen und alte Werte:** `old('categoryIds')` liefert die angehakten IDs als Text (`['1', '3']`). Deshalb bekommt jede Checkbox `value: String(category.id)`, sonst wären die Haken nach einem Fehler weg.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@checkbox.group({ name: 'categoryIds' })
+  @each(category in categories)
+    @field.root()
+      @!checkbox.control({ value: String(category.id) })
+      @!field.label({ text: category.name })
+    @end
+  @end
+  <p class="field__hint">Wähle 1–3 Kategorien.</p>
+  @!field.error()
+@end
+```
+
+```edge
+{{-- resources/views/components/checkbox/control.edge – Vergleich mit dem alten Wert --}}
+checked: $context.oldValue && $context.oldValue.includes($props.get('value')),
+```
+
+- **Bilder nach einem Fehler** müssen neu ausgewählt werden. Browser erlauben nicht, ein Dateifeld vorzubefüllen. Deshalb ist `file` von der Wiederherstellung ausgenommen:
+
+```edge
+{{-- resources/views/components/input/control.edge --}}
+@let(useOldValue = !['password', 'file', 'checkbox', 'radio'].includes($props.get('type')))
+```
+
+### 8.5 Flash-Messages
+
+[partials/flash_alerts.edge](../resources/views/partials/flash_alerts.edge) zeigt Meldungen an, die ein Controller vor einer Weiterleitung setzt:
+
+```ts
+// app/controllers/posts_controller.ts
+session.flash('success', 'Beitrag veröffentlicht.')
+
+// app/controllers/session_controller.ts
+session.flash('error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.')
+```
+
+```edge
+{{-- resources/views/partials/flash_alerts.edge --}}
+<div class="flash-container">
+  @if(flashMessages?.has('error'))
+    @alert.root({ variant: 'destructive', autoDismiss: true })
+      @!alert.title({ text: flashMessages.get('error') })
+    @end
+  @end
+  @if(flashMessages?.has('success'))
+    @alert.root({ variant: 'success', autoDismiss: true })
+      @!alert.title({ text: flashMessages.get('success') })
+    @end
+  @end
+</div>
+```
+
+Eingebunden wird die Datei am Ende der Layouts:
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+@include('partials/flash_alerts')
+```
+
+### 8.6 CSS
+
+- **[app.css](../resources/css/app.css):** Basis-Styling und Komponenten, CSS-Variablen für Hell- und Dunkelmodus (`data-theme` am `<html>`-Tag). Bindet die beiden anderen Dateien mit `@import` ein.
+
+```css
+/* resources/css/app.css (Auszug) */
+@import './layout.css';
+@import './auth.css';
+
+:root {
+  --paper: #f5f5f6;
+  --card: #ffffff;
+  --ink: #0a0a0b;
+  /* … */
+}
+
+:root[data-theme='dark'] {
+  --paper: #08080a;
+  --card: #111114;
+  --ink: #ededee;
+  /* … */
+}
+```
+
+- **[layout.css](../resources/css/layout.css):** Seitenlayout von creativo (Header, Sidebar, Inhalt). Mobile first: zuerst die Regeln fürs Handy, ab 768 px Breite die Regeln für größere Bildschirme.
+
+```css
+/* resources/css/layout.css (Auszug) */
+.topbar {
+  display: flex;                    /* Logo und Button nebeneinander */
+  justify-content: space-between;   /* Logo links, Button rechts */
+  align-items: center;              /* vertikal mittig */
+  /* … */
+}
+
+/* ---------- Ab 768 px Breite (Tablet, Laptop) ---------- */
+@media (min-width: 768px) {
+  /* Leiste unten ausblenden */
+  .bottom-nav {
+    display: none;
+  }
+
+  /* Seitenleiste und Inhalt nebeneinander */
+  .app-shell {
+    display: flex;
+    gap: 24px;
+    /* … */
+  }
+}
+```
+
+- **[auth.css](../resources/css/auth.css):** Gestaltung der Seiten Anmelden und Registrieren (Karte in der Mitte auf grauem Hintergrund).
+
+```css
+/* resources/css/auth.css (Auszug) */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;        /* waagerecht mittig */
+  align-items: center;            /* senkrecht mittig */
+  background: #f5f7fb;
+  /* … */
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;               /* nicht breiter als 400 px */
+  background: white;
+  border-radius: 16px;
+  /* … */
+}
+```
 
 ---
 
-## 10. Konfiguration
+## 9. Sicherheit
 
-| Datei | Inhalt |
-|---|---|
-| [adonisrc.ts](../adonisrc.ts) | Registrierte Provider (Pakete), Preloads (`routes`, `kernel`, `validator`, `view`), Test-Suites, Dateien für den Production-Build |
-| [config/app.ts](../config/app.ts) | HTTP-Einstellungen: Request-IDs, Method Spoofing (`_method` in Formularen für PUT/DELETE), Cookie-Standards |
-| [config/auth.ts](../config/auth.ts) | Session-Guard `web` |
-| [config/bodyparser.ts](../config/bodyparser.ts) | Verarbeitung von Formularen, JSON und Datei-Uploads (multipart) |
-| [config/database.ts](../config/database.ts) | Datenbankverbindung (SQLite) |
-| [config/encryption.ts](../config/encryption.ts) | Verschlüsselung mit `APP_KEY` |
-| [config/hash.ts](../config/hash.ts) | Passwort-Hashing (scrypt) |
-| [config/logger.ts](../config/logger.ts) | Logging (im Dev-Modus formatiert mit `pino-pretty`) |
-| [config/session.ts](../config/session.ts) | Session-Cookie `adonis-session`, 2 h gültig, `httpOnly`, `sameSite: lax` |
-| [config/shield.ts](../config/shield.ts) | CSRF, X-Frame-Options, HSTS, Schutz vor Content-Type-Sniffing |
-| [config/static.ts](../config/static.ts) | Auslieferung statischer Dateien aus `public/` |
-| [config/vite.ts](../config/vite.ts) | Wo die gebündelten Assets liegen (`public/assets`) |
-| [start/validator.ts](../start/validator.ts) | VineJS gibt Datumswerte als Luxon-`DateTime` zurück (passend zu Lucid) |
+Aktive Schutzmaßnahmen:
 
----
+- **Passwörter** werden mit scrypt gehasht und nie im Klartext gespeichert. Beim Umwandeln eines Users in JSON wird das Passwortfeld weggelassen.
 
-## 11. Sicherheit
+```ts
+// app/models/user.ts
+export default class User extends compose(UserSchema, withAuthFinder(hash)) {
 
-Diese Schutzmaßnahmen sind schon aktiv:
+// config/hash.ts
+default: 'scrypt',
 
-- **Passwörter** werden mit scrypt gehasht und nie im Klartext gespeichert. Beim Umwandeln eines Users in JSON wird das Passwortfeld weggelassen (`serializeAs: null`).
-- **CSRF-Schutz:** Jedes POST/PUT/PATCH/DELETE-Formular braucht ein gültiges `_csrf`-Token. Die Komponente `@form` fügt es automatisch ein. Eigene `<form>`-Tags brauchen `{{ csrfField() }}`.
-- **Session-Cookies** sind `httpOnly` (für JavaScript nicht lesbar), in Produktion nur über HTTPS (`secure`), und mit `sameSite: lax` versehen.
+// database/schema.ts
+@column({ serializeAs: null })
+declare password: string
+```
+
+- **Begrenzung der Login-Versuche:** 5 Fehlversuche pro Minute je IP und E-Mail, danach 15 Minuten Sperre (siehe 5.6).
+
+```ts
+// app/controllers/session_controller.ts
+const loginLimiter = limiter.use({ requests: 5, duration: '1 min', blockDuration: '15 mins' })
+const key = `login_${request.ip()}_${email}`
+```
+
+- **CSRF-Schutz:** Jedes POST/PUT/PATCH/DELETE-Formular braucht ein gültiges `_csrf`-Token. `@form` fügt es automatisch ein. Eigene `<form>`-Tags brauchen `{{ csrfField() }}`.
+
+```edge
+{{-- resources/views/components/form/index.edge --}}
+@if(formProps.method !== 'GET')
+  {{ csrfField() }}
+@end
+```
+
+- **Session-Cookies** sind `httpOnly`, in Produktion nur über HTTPS (`secure`) und mit `sameSite: lax` versehen.
+
+```ts
+// config/session.ts
+cookie: {
+  path: '/',
+  httpOnly: true,
+  secure: app.inProduction,
+  sameSite: 'lax',
+},
+```
+
 - **Clickjacking-Schutz:** Die Seite darf nicht in einem iframe eingebettet werden (`X-Frame-Options: DENY`).
-- **Edge escaped Ausgaben** mit `{{ }}` automatisch (Schutz vor XSS). `{{{ }}}` gibt Inhalt *ungefiltert* aus und darf nur für vertrauenswürdigen Inhalt verwendet werden, **nie für Nutzereingaben** wie Kommentare oder Bio-Texte.
-- **Content Security Policy** ist aktuell **deaktiviert** (`csp.enabled: false` in `config/shield.ts`).
+
+```ts
+// config/shield.ts
+xFrame: {
+  enabled: true,
+  action: 'DENY',
+},
+```
+
+- **Uploads:** Größe und Dateityp werden geprüft, Dateien bekommen zufällige Namen, Originalnamen werden nie verwendet.
+
+```ts
+// app/validators/post.ts
+vine.file({ size: '5mb', extnames: ['jpg', 'jpeg', 'png', 'webp'] })
+
+// app/controllers/posts_controller.ts
+const key = `posts/${randomUUID()}.${file.extname}`
+```
+
+- **Mass Assignment:** Controller übernehmen nur ausdrücklich genannte, geprüfte Felder. Der Besitzer eines Beitrags kommt immer aus der Session.
+
+```ts
+// app/controllers/profile_controller.ts
+user.merge({
+  displayName: data.displayName,
+  bio: data.bio ?? null,
+  email: data.email,
+})
+
+// app/controllers/posts_controller.ts
+const post = await user.related('posts').create({ title, caption: caption ?? null })
+```
+
+- **Edge escaped Ausgaben** mit `{{ }}` automatisch (Schutz vor XSS). `{{{ }}}` gibt Inhalt ungefiltert aus und darf **nie für Nutzereingaben** wie Kommentare oder Bio-Texte verwendet werden.
+
+```edge
+{{-- resources/views/pages/profile/show.edge – Nutzereingabe: escaped --}}
+<p>{{ user.bio }}</p>
+
+{{-- resources/views/components/layouts/app.edge – eigenes HTML der Seite: ungefiltert erlaubt --}}
+{{{ await $slots.main() }}}
+```
+
+Offene Punkte:
+
+- **Content Security Policy** ist ausgeschaltet (`csp.enabled: false` in `config/shield.ts`).
+
+```ts
+// config/shield.ts
+csp: {
+  enabled: false,
+  directives: {},
+  reportOnly: false,
+},
+```
+
+- **`.env` mit `APP_KEY` ist im Repository eingecheckt.** Wer den Schlüssel kennt, kann Session-Cookies fälschen. Vor einem echten Einsatz `.env` wieder in `.gitignore` aufnehmen und einen neuen Schlüssel erzeugen (`node ace generate:key`).
+
+```gitignore
+# .gitignore – so sollte es aussehen (aktuell auskommentiert)
+tmp/*
+!tmp/.gitkeep
+
+.env
+```
+
+```bash
+git rm --cached .env tmp/db.sqlite3   # Dateien aus Git entfernen, lokal behalten
+node ace generate:key                 # neuen APP_KEY erzeugen
+```
 
 ---
 
-## 12. Tests
-
-- Test-Runner: **Japa**, eingerichtet in [tests/bootstrap.ts](../tests/bootstrap.ts) (inkl. Datenbank-Assertions, Browser-Client und Auth-Helfern).
-- Test-Suites (siehe `adonisrc.ts`): `tests/unit/**`, `tests/functional/**`, `tests/browser/**`
-- **Es gibt noch keine Tests.** Ausführen mit `npm test` bzw. `node ace test`.
-- Neuen Test anlegen: `node ace make:test <name> --suite=functional`
-
----
-
-## 13. Wichtige Befehle
+## 10. Wichtige Befehle
 
 | Befehl | Wirkung |
 |---|---|
@@ -748,6 +3380,7 @@ Diese Schutzmaßnahmen sind schon aktiv:
 | `npm run build` / `npm start` | Production-Build erstellen bzw. starten |
 | `npm run lint` / `npm run format` | ESLint / Prettier |
 | `npm run typecheck` | TypeScript-Typprüfung |
+| `npm test` | Tests ausführen |
 | `node ace migration:run` | Neue Migrations ausführen (aktualisiert `database/schema.ts`) |
 | `node ace migration:rollback` | Letzten Migrationslauf rückgängig machen |
 | `node ace migration:fresh --seed` | Alle Tabellen löschen, neu anlegen, Seeder ausführen (**alle Daten weg**) |
@@ -758,40 +3391,94 @@ Diese Schutzmaßnahmen sind schon aktiv:
 | `node ace make:controller <name>` | Neuen Controller anlegen |
 | `node ace make:validator <name>` | Neuen Validator anlegen |
 | `node ace make:seeder <name>` | Neuen Seeder anlegen |
+| `node ace make:test <name> --suite=functional` | Neuen Test anlegen |
 | `node ace list:routes` | Alle Routen anzeigen |
 | `node ace repl` | Interaktive Konsole (z. B. Models ausprobieren) |
+| `node ace generate:key` | Neuen `APP_KEY` in `.env` schreiben |
 
 ### Ablauf: Neue Funktion hinzufügen (Beispiel „Beitrag erstellen“)
 
 1. **Datenbank:** Tabelle existiert schon (`posts`). Sonst `node ace make:migration`, Spalten eintragen, `node ace migration:run`.
+
+```ts
+// database/migrations/1794570480731_create_posts_table.ts
+table.string('title').notNullable()
+table.text('caption').nullable()
+```
+
 2. **Validator:** `node ace make:validator post` → Regeln für `title`, `caption` usw.
+
+```ts
+// app/validators/post.ts
+title: vine.string().trim().minLength(3).maxLength(100),
+caption: vine.string().trim().maxLength(2000).optional(),
+```
+
 3. **Controller:** `node ace make:controller posts` → Methoden `create` (Formular anzeigen) und `store` (speichern).
+
+```ts
+// app/controllers/posts_controller.ts
+export default class PostsController {
+  async create({ view }: HttpContext) { /* … */ }
+  async store({ auth, request, response, session }: HttpContext) { /* … */ }
+}
+```
+
 4. **Routen** in `start/routes.ts` in der `auth`-Gruppe eintragen:
-   ```ts
-   router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')
-   router.post('posts', [controllers.Posts, 'store']).as('posts.store')
-   ```
+
+```ts
+// start/routes.ts
+router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')
+router.post('posts', [controllers.Posts, 'store']).as('posts.store')
+```
+
 5. **View** `resources/views/pages/posts/create.edge` mit `@layouts.app` und `@form`-Komponenten anlegen.
-6. Falls nötig einen Menüpunkt in der `nav`-Liste in `layouts/app.edge` ergänzen.
+
+```edge
+{{-- resources/views/pages/posts/create.edge --}}
+@layouts.app({ title: 'Beitrag erstellen' })
+  @page({ title: 'Beitrag erstellen', description: 'Teile deine Arbeit mit der Community.' })
+    @form({ route: 'posts.store', method: 'POST', enctype: 'multipart/form-data' })
+      {{-- … Felder --}}
+      @!button({ text: 'Veröffentlichen', type: 'submit' })
+    @end
+  @end
+@end
+```
+
+6. Falls nötig einen Menüpunkt in der Liste `nav` in `layouts/app.edge` ergänzen.
+
+```edge
+{{-- resources/views/components/layouts/app.edge --}}
+{ label: 'Beitrag erstellen', route: 'posts.create', icon: 'lucide:plus' },
+```
 
 ---
 
-## 14. Was fehlt noch / nächste Schritte
+## 11. Was fehlt noch / nächste Schritte
 
 **Fertig:**
-- Projektgrundgerüst (AdonisJS-Starter-Kit) mit Layouts, Komponenten und Theme-Umschalter
-- Registrierung, Login und Logout
-- Vollständiges Datenbankschema (9 Tabellen) mit Models und allen Beziehungen
+- Projektgrundgerüst mit Layouts, Komponenten und Theme-Umschalter
+- Registrierung, Login (mit Begrenzung der Fehlversuche) und Logout
+- Datenbankschema (9 Tabellen + `rate_limits`) mit Models
 - Seeder für Kategorien
+- Eigenes Profil anzeigen und bearbeiten (Name, E-Mail, Bio, Passwort, Profilbild)
+- Datei-Uploads über `@adonisjs/drive` nach `storage/`, ausgeliefert unter `/uploads`
+- Beitrag erstellen (Bilder, Titel, Beschreibung, Kategorien) mit Transaktion und Aufräumen bei Fehlern
 
 **Offen:**
-- Controller, Routen und Seiten für **Beiträge** (erstellen, anzeigen, Feed, bearbeiten, löschen)
-- **Datei-Upload** für Bilder (`post_medias`). Der Bodyparser unterstützt Uploads bereits, aber es gibt noch keinen Speicherort (z. B. `public/uploads` oder `@adonisjs/drive`).
+- Beiträge **anzeigen** (Detailseite `GET /posts/:id`), **Feed**, **bearbeiten** und **löschen** (beim Löschen auch die Dateien in `storage/` entfernen)
+- Beziehungen `comments`, `notifications`, `likedPosts`, `following`, `followers` im `User`-Model wiederherstellen
 - **Likes, Kommentare, Folgen** inkl. Erstellen der Benachrichtigungen
 - **Benachrichtigungsseite** (ungelesene anzeigen, als gelesen markieren)
-- **Profilseite** und Profil bearbeiten (`display_name`, `bio`, `avatar_url`)
+- Beitragskacheln und Follower-Zahlen auf der Profilseite; öffentliche Profile anderer Nutzer
+- Menüpunkt „Profil“ in `layouts/app.edge` hat noch `route: null`, obwohl `profile.show` existiert
+- Theme-Umschalter auch in `layouts/app.edge` einbauen (dort ist `data-theme="light"` fest eingetragen)
 - **Kategorienfilter** im Feed
-- Startseite und Dashboard mit eigenen Inhalten statt der Starter-Kit-Texte; Texte ggf. auf Deutsch
+- Startseite und Dashboard mit eigenen Inhalten statt der Starter-Kit-Texte
 - Prüfen, dass nur der Autor seine Beiträge bearbeiten/löschen darf (z. B. mit `@adonisjs/bouncer`)
-- Ggf. verhindern, dass ein User sich selbst folgt (`follower_id ≠ followed_id`)
+- Verhindern, dass ein User sich selbst folgt (`follower_id ≠ followed_id`)
+- Maximale Passwortlänge bei Registrierung (32) und Passwortänderung (64) vereinheitlichen
+- `.env` und `tmp/` wieder in `.gitignore` aufnehmen (siehe Abschnitt 2 und 9)
+- `start/limiter.ts` (`throttle`) entweder verwenden oder entfernen
 - Tests schreiben
