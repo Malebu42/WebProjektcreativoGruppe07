@@ -174,6 +174,13 @@ Definiert in [start/routes.ts](../start/routes.ts):
 | POST | `/login` | `session.store` | `SessionController.store` | `guest` |
 | GET | `/dashboard` | `dashboard` | rendert `pages/dashboard` | `auth` |
 | POST | `/logout` | `session.destroy` | `SessionController.destroy` | `auth` |
+| GET | `/profile` | `profile.show` | `ProfileController.show` | `auth` |
+| GET | `/profile/edit` | `profile.edit` | `ProfileController.edit` | `auth` |
+| POST | `/profile` | `profile.update` | `ProfileController.update` | `auth` |
+| POST | `/profile/password` | `profile.password` | `ProfileController.updatePassword` | `auth` |
+| POST | `/profile/avatar` | `profile.avatar` | `ProfileController.updateAvatar` | `auth` |
+| GET | `/posts/create` | `posts.create` | `PostsController.create` | `auth` |
+| POST | `/posts` | `posts.store` | `PostsController.store` | `auth` |
 
 **Routennamen** werden automatisch aus Controller und Methode gebildet (`NewAccountController` + `store` → `new_account.store`). In Templates und Controllern verweist man über den Namen auf Routen statt über die URL:
 
@@ -185,6 +192,36 @@ response.redirect().toRoute('dashboard')
 ```
 
 `controllers.NewAccount` kommt aus `#generated/controllers`. Diese Datei erzeugt AdonisJS automatisch aus allen Dateien in `app/controllers/`.
+
+### 5.1 Beitrags-Routen
+
+Zum Erstellen eines Beitrags gibt es zwei Routen. Beide liegen in der Gruppe mit `middleware.auth()`: Wer nicht eingeloggt ist, wird zum Login umgeleitet. Beiträge ohne Besitzer kann es so nicht geben.
+
+| Route | Was passiert |
+|---|---|
+| `GET /posts/create` | Zeigt das Formular „Neuer Beitrag“ an. Es wird nichts gespeichert. |
+| `POST /posts` | Das Formular schickt seine Daten hierhin. Der Controller prüft sie und speichert den Beitrag. |
+
+**Warum zwei Routen?** Das ist das übliche Muster bei serverseitig gerenderten Apps (genauso wie bei `/signup` und `/login`):
+- **GET** holt nur eine Seite und verändert keine Daten. Man kann die Seite neu laden oder als Lesezeichen speichern.
+- **POST** verändert Daten, hier legt er einen neuen Beitrag an. Den CSRF-Schutz (Shield) gibt es nur bei POST-Anfragen.
+
+**Warum `posts/create` und `posts` (Plural)?** Das folgt der REST-Konvention: `/posts` steht für die Sammlung aller Beiträge. Ein POST darauf fügt einen neuen Beitrag hinzu. `/posts/create` ist die Seite mit dem Formular dafür. Später kommt `GET /posts/:id` für die Detailseite eines einzelnen Beitrags dazu.
+
+**Reihenfolge beachten:** Wenn `GET /posts/:id` dazukommt, muss die Route `posts/create` **vorher** stehen. Sonst würde AdonisJS `create` als `:id` lesen.
+
+**Routennamen mit `.as()`:** Die Namen werden ausdrücklich gesetzt, wie bei den Profil-Routen. So verweist man im Code auf sie:
+
+```edge
+<form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data">
+```
+```ts
+response.redirect().toRoute('posts.create')
+```
+
+Ändert sich später die URL, muss man nur `routes.ts` anpassen, nicht jede Stelle im Code.
+
+**Controller:** `controllers.Posts` verweist auf [app/controllers/posts_controller.ts](../app/controllers/posts_controller.ts). Die Datei muss existieren, sonst startet die App nicht, weil `#generated/controllers` aus dem Ordner `app/controllers/` erzeugt wird. Was `create` und `store` genau tun, steht in Abschnitt 6.2.
 
 ---
 
@@ -239,6 +276,85 @@ async show({ auth }: HttpContext) {
   Hallo {{ auth.user.displayName }} ({{ auth.user.initials }})
 @end
 ```
+
+### 6.1 Validator für Beiträge (`app/validators/post.ts`)
+
+Bevor ein Beitrag gespeichert wird, prüft `createPostValidator` alle Eingaben aus dem Formular. Ist etwas falsch, leitet AdonisJS automatisch zurück zum Formular. Die Fehlermeldungen stehen dann in der Session und werden mit `@field.error` neben dem jeweiligen Feld angezeigt. Im Controller kommt man nur weiter, wenn alles gültig ist.
+
+Verwendung im Controller:
+
+```ts
+const data = await request.validateUsing(createPostValidator)
+// data.title, data.caption, data.categoryIds, data.media
+```
+
+| Feld | Formularfeld | Regeln | Warum |
+|---|---|---|---|
+| `title` | `<input name="title">` | Pflicht, 3–100 Zeichen, Leerzeichen am Rand werden entfernt | Ein Beitrag braucht einen sinnvollen Titel. Die DB-Spalte ist `notNullable`. |
+| `caption` | `<textarea name="caption">` | optional, max. 2000 Zeichen | Die Beschreibung ist freiwillig (Spalte `nullable`). |
+| `categoryIds` | Checkboxen `name="categoryIds[]"` | 1–3 Einträge, jede ID muss in `categories` existieren, keine doppelten | Beiträge sollen über Kategorien auffindbar sein. Manipulierte IDs werden abgelehnt. |
+| `media` | `<input type="file" name="media[]" multiple>` | 1–3 Dateien, je max. 5 MB, nur jpg/jpeg/png/webp | Ein Beitrag auf einer Kreativ-Plattform braucht mindestens ein Bild. |
+
+**Die eckigen Klammern `[]` im Feldnamen** sorgen dafür, dass AdonisJS die Werte immer als Array liefert, auch wenn nur eine Checkbox angehakt oder nur eine Datei gewählt wurde.
+
+**Warum `vine.number()` bei Text aus dem Formular?** HTML-Formulare senden alles als Text, also `"2"` statt `2`. VineJS wandelt Zahlen-Text automatisch in eine Zahl um, damit sie später direkt für `attach()` genutzt werden kann.
+
+**`exists({ table: 'categories', column: 'id' })`** führt für jede ID eine Abfrage aus, die prüft, ob es die Kategorie gibt. Ohne diese Prüfung könnte jemand im Browser die Checkbox-Werte ändern und eine erfundene ID schicken. Spätestens beim Speichern gäbe es dann einen Fremdschlüssel-Fehler.
+
+**Datei-Prüfung:** `vine.file()` prüft Größe und Dateiendung. Die Endung allein beweist nicht, dass die Datei wirklich ein Bild ist. AdonisJS prüft zusätzlich den Inhalt (MIME-Typ), wenn die Datei angenommen wird. Der Originalname wird nie verwendet, beim Speichern bekommt jede Datei einen zufälligen Namen (siehe Controller).
+
+**Upload-Limit:** In [config/bodyparser.ts](../config/bodyparser.ts) ist `multipart.limit` auf `20mb` gesetzt. Das gilt für die **gesamte** Anfrage. Deshalb sind höchstens 3 Bilder à 5 MB erlaubt (15 MB plus Textfelder). Wer mehr Bilder erlauben will, muss beide Werte gemeinsam anpassen.
+
+### 6.2 Beitrag erstellen (`app/controllers/posts_controller.ts`)
+
+#### `create`: Formular anzeigen (`GET /posts/create`)
+
+Lädt alle Kategorien alphabetisch sortiert und übergibt sie an die View `pages/posts/create`. Dort werden daraus die Checkboxen gebaut.
+
+#### `store`: Beitrag speichern (`POST /posts`)
+
+Ablauf:
+
+1. **Eingeloggten Nutzer holen** mit `auth.getUserOrFail()`. Die Route liegt in der `auth`-Gruppe, deshalb gibt es hier immer einen Nutzer.
+2. **Eingaben prüfen** mit `createPostValidator` (siehe 6.1). Bei Fehlern geht es automatisch zurück zum Formular. Der restliche Code läuft dann gar nicht.
+3. **Bilder speichern:** Jede Datei bekommt einen zufälligen Namen (`posts/<uuid>.<endung>`) und wird mit `moveToDisk` nach `storage/posts/` verschoben. Erreichbar ist sie danach unter `/uploads/posts/<uuid>.<endung>` (siehe [config/drive.ts](../config/drive.ts)). In der Datenbank steht nur der Pfad, nicht das Bild. Als `fileType` wird der MIME-Typ gespeichert, z. B. `image/png`.
+4. **Datenbank in einer Transaktion:**
+   - Zeile in `posts` über die Beziehung `user.related('posts').create(...)` anlegen. Die `userId` wird dabei automatisch gesetzt.
+   - Kategorien über `attach()` in `post_categories` eintragen
+   - Für jedes Bild eine Zeile in `post_medias` anlegen
+5. **Erfolgsmeldung** per Flash setzen und zum Profil weiterleiten.
+
+#### Warum eine Transaktion?
+
+Ein Beitrag verteilt sich auf **drei Tabellen**. Ohne Transaktion könnte z. B. der Post angelegt werden, das Eintragen der Kategorien aber fehlschlagen. Dann gäbe es einen halben Beitrag ohne Kategorien und ohne Bilder.
+
+`db.transaction(async (trx) => { ... })` bedeutet:
+- Läuft der Block ohne Fehler durch, werden **alle** Änderungen gespeichert (Commit).
+- Wirft irgendetwas darin einen Fehler, werden **alle** Änderungen verworfen (Rollback).
+
+#### `user.useTransaction(trx)`: nicht vergessen!
+
+Der `user` wurde **vor** der Transaktion geladen (aus der Session) und weiß nichts von ihr. `user.useTransaction(trx)` hängt ihn an die Transaktion. Danach laufen alle Abfragen über `user.related(...)` darin.
+
+**Fehlt diese Zeile**, wird der Post **außerhalb** der Transaktion gespeichert. Schlägt danach z. B. `attach()` fehl, entfernt der Rollback den Post nicht. Es bliebe also doch ein halber Beitrag übrig, und das würde nicht einmal als Fehler auffallen.
+
+Der neu erstellte `post` erbt die Transaktion automatisch. Deshalb laufen auch `post.related('categories').attach(...)` und `post.related('media').createMany(...)` darin, ohne dass man etwas zusätzlich angeben muss.
+
+#### Aufräumen bei Fehlern
+
+Dateien auf der Festplatte gehören **nicht** zur Datenbank-Transaktion, ein Rollback löscht sie also nicht. Deshalb:
+
+- werden die Bilder **vor** der Transaktion gespeichert und ihre Pfade in `savedFiles` gemerkt,
+- löscht der `catch`-Block bei einem Fehler (beim Upload oder in der Datenbank) alle schon gespeicherten Bilder wieder,
+- wird der Fehler danach mit `throw error` weitergeworfen. So zeigt AdonisJS die normale Fehlerseite, und der Fehler landet im Log.
+
+`Promise.allSettled` statt `Promise.all`: Falls das Löschen einer Datei fehlschlägt, werden die anderen trotzdem gelöscht, und der ursprüngliche Fehler bleibt erhalten.
+
+#### Sicherheit
+
+- Der Besitzer des Beitrags kommt **immer** aus der Session (`auth.getUserOrFail()` → `user.related('posts')`), nie aus dem Formular. So kann niemand im Namen eines anderen posten.
+- Es werden nur die geprüften Felder aus dem Validator verwendet, nie `request.all()`.
+- Originale Dateinamen werden nicht verwendet (sie könnten Sonderzeichen oder Pfadangaben wie `../` enthalten).
 
 ---
 
@@ -420,6 +536,8 @@ Alle Models liegen in [app/models/](../app/models/). Für die Verbindungstabelle
 | `Comment` | `comments` | `user` (belongsTo), `post` (belongsTo) |
 | `Notification` | `notifications` | `user` (belongsTo, Empfänger), `actor` (belongsTo, Fremdschlüssel `actorId`), `post` (belongsTo), `comment` (belongsTo) |
 
+> **Stand 25.11.2026:** Im `User`-Model ist von den oben genannten Beziehungen aktuell nur **`posts`** im Code vorhanden. `comments`, `notifications`, `likedPosts`, `following` und `followers` fehlen. Sie wurden im Commit `a209b9f` entfernt und müssen noch geklärt bzw. wiederhergestellt werden.
+
 ### Besonderheiten
 
 - **`User`** wird mit `compose(UserSchema, withAuthFinder(hash))` gebaut. Das ergänzt automatisches Passwort-Hashing und `User.verifyCredentials()`.
@@ -484,6 +602,7 @@ const unread = await user.related('notifications').query()
 | `dashboard.edge` | Dashboard nach dem Login (noch leer) |
 | `auth/signup.edge` | Registrierungsformular (Anzeigename, E-Mail, Passwort, Passwort bestätigen) |
 | `auth/login.edge` | Login-Formular |
+| `posts/create.edge` | Formular „Beitrag erstellen“ (Bilder, Titel, Beschreibung, Kategorien) |
 | `errors/not_found.edge` | 404-Seite |
 | `errors/server_error.edge` | 500-Seite |
 
@@ -531,6 +650,33 @@ Typisches Formularfeld:
   @!field.error()
 @end
 ```
+
+### 9.3.1 Seite „Beitrag erstellen“ (`pages/posts/create.edge`)
+
+Die Seite wird von `PostsController.create` gerendert und bekommt die Liste `categories` übergeben (siehe 6.2). Das Formular schickt an `posts.store`.
+
+**`enctype: 'multipart/form-data'`** ist Pflicht. Ohne diese Angabe schickt der Browser nur die Dateinamen statt der Dateien.
+
+| Bereich | Formularfeld | Besonderheit |
+|---|---|---|
+| Bilder | `<input type="file" name="media[]" multiple>` | `accept` filtert im Dateidialog auf Bilder. Das ist nur Komfort, die echte Prüfung macht der Validator. |
+| Titel | `name="title"` | `maxlength`/`required` geben schon im Browser einen Hinweis. Auch hier entscheidet der Validator. |
+| Beschreibung | `name="caption"` | optional |
+| Kategorien | Checkboxen `name="categoryIds[]"` | werden in einer Schleife aus `categories` gebaut |
+
+**Warum wird bei `@field.root({ name: 'media' })` trotzdem `name: 'media[]'` an `@input.control` übergeben?** `field.root` braucht den Namen **ohne** `[]`, um die Fehlermeldungen zu finden (der Validator meldet sie unter `media`). Das Eingabefeld selbst braucht den Namen **mit** `[]`, damit AdonisJS die Dateien immer als Array liefert. Ein direkt übergebenes `name` überschreibt den Namen aus `field.root`.
+
+**Fehler zu einzelnen Dateien:** Ist z. B. das zweite Bild zu groß, meldet VineJS den Fehler unter `media.1`. `@field.error()` zeigt nur Fehler für `media` an. Deshalb sammelt die Seite alle Fehler, deren Schlüssel mit `media.` beginnt, und zeigt sie darunter an.
+
+**Checkboxen und alte Werte:** Nach einem Validierungsfehler gibt `old('categoryIds')` die angehakten IDs als **Text** zurück (z. B. `['1', '3']`). Deshalb bekommt jede Checkbox `value: String(category.id)`. Mit einer Zahl würde der Vergleich nicht klappen, und die Haken wären nach einem Fehler weg.
+
+**Bilder nach einem Fehler:** Browser erlauben nicht, ein Dateifeld vorzubefüllen. Nach einem Validierungsfehler muss man die Bilder neu auswählen. Titel, Beschreibung und Kategorien bleiben erhalten.
+
+**Menüpunkt:** In `layouts/app.edge` zeigt „Beitrag erstellen“ in der Liste `nav` auf `posts.create`.
+
+#### Korrektur in `components/field/root.edge`
+
+Bisher stand dort `@if($context.groupCounter)`. `@checkbox.group` und `@radio.group` starten den Zähler bei `0`, und `0` gilt in JavaScript als „falsch“. Dadurch wurde der Gruppen-Fall nie erkannt, und die Checkboxen bekamen **kein `name`, keine `id` und kein `checked`**. Der Browser hat sie also gar nicht mitgeschickt. Jetzt steht dort `@if($context.groupCounter !== undefined)`. Damit funktionieren Checkbox- und Radio-Gruppen.
 
 ### 9.4 Flash-Messages
 
@@ -622,8 +768,8 @@ Diese Schutzmaßnahmen sind schon aktiv:
 3. **Controller:** `node ace make:controller posts` → Methoden `create` (Formular anzeigen) und `store` (speichern).
 4. **Routen** in `start/routes.ts` in der `auth`-Gruppe eintragen:
    ```ts
-   router.get('posts/new', [controllers.Posts, 'create'])
-   router.post('posts', [controllers.Posts, 'store'])
+   router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')
+   router.post('posts', [controllers.Posts, 'store']).as('posts.store')
    ```
 5. **View** `resources/views/pages/posts/create.edge` mit `@layouts.app` und `@form`-Komponenten anlegen.
 6. Falls nötig einen Menüpunkt in der `nav`-Liste in `layouts/app.edge` ergänzen.
