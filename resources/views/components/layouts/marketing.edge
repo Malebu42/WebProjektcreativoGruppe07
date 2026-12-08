@@ -1,42 +1,44 @@
+{{--
+  Rahmen für die Startseite (für Besucher, die noch nicht angemeldet sind).
+  Oben: Logo links, Buttons rechts. Darunter der Inhalt der Seite.
+--}}
 <!DOCTYPE html>
-<html
-  lang="en-us"
-  data-theme="{{
-    request.plainCookie('app_theme', {
-      defaultValue: 'light',
-      encoded: false,
-    })
-  }}"
->
+<html lang="de" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AdonisJS — Starter Kit</title>
+    <title>Creativo</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('dumper')
   </head>
-  <body>
-    <header class="header header--floating">
-      <div class="header__inner">
-        @!logo({ size: 28 })
-        <div class="header__right">
-          @!themeToggle()
-          @if(auth?.user)
-            @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
-              Dashboard
-            @end
-          @else
-            @link({ route: 'session.create', class: 'btn btn--ghost btn--sm' })
-              Sign in
-            @end
-            @link({ route: 'new_account.create', class: 'btn btn--primary btn--sm' })
-              Get started
-            @end
+
+  <body class="home-page">
+
+    {{-- Obere Leiste --}}
+    <header class="home-header">
+      <span class="home-logo">Creativo</span>
+
+      <div class="home-header__buttons">
+        @if(auth?.user)
+          {{-- Schon angemeldet: direkt zur App --}}
+          @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
+            Zur Startseite
           @end
-        </div>
+        @else
+          {{-- Noch nicht angemeldet --}}
+          @link({ route: 'session.create', class: 'btn btn--ghost btn--sm' })
+            Anmelden
+          @end
+          @link({ route: 'new_account.create', class: 'btn btn--primary btn--sm' })
+            Registrieren
+          @end
+        @end
       </div>
     </header>
+
+    {{-- Hier wird der Inhalt der Seite eingesetzt --}}
     {{{ await $slots.main() }}}
+
     @include('partials/flash_alerts')
   </body>
 </html>
