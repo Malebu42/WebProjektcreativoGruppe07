@@ -1,24 +1,36 @@
 {{--
-  Rahmen für die Seiten Anmelden und Registrieren.
-  Oben das Logo, darunter zwei Reiter, darunter das Formular der jeweiligen Seite.
+  Rahmen für die Seiten "Anmelden" und "Registrieren".
+  Aufbau: Logo oben, darunter zwei Reiter, darunter das Formular der jeweiligen Seite.
+  Alles steht in einer weißen Karte in der Mitte (Design in auth.css).
 --}}
 <!DOCTYPE html>
+{{-- lang="de": Seite ist auf Deutsch. data-theme="light": immer helles Design --}}
 <html lang="de" data-theme="light">
   <head>
+    {{-- Zeichensatz, damit Umlaute richtig angezeigt werden --}}
     <meta charset="utf-8" />
+    {{-- Sorgt dafür, dass die Seite auf dem Handy richtig skaliert wird --}}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {{-- Text im Browser-Tab --}}
     <title>Creativo</title>
+    {{-- Bindet unser CSS und JavaScript ein --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Aus dem Starterkit, nur für die Fehlersuche --}}
     @stack('dumper')
   </head>
 
+  {{-- Klasse "auth-page": damit gilt das Design aus auth.css --}}
   <body class="auth-page">
+
+    {{-- Weiße Karte in der Mitte --}}
     <main class="auth-card">
 
       {{-- Logo --}}
       <p class="auth-logo">Creativo</p>
 
-      {{-- Reiter: Anmelden / Registrieren --}}
+      {{-- Reiter zum Wechseln zwischen Anmelden und Registrieren.
+           @navLink markiert den Reiter der aktuellen Seite automatisch (aria-current="page"),
+           dadurch wird er in auth.css blau gefärbt. --}}
       <nav class="auth-tabs" aria-label="Anmelden oder Registrieren">
         @navLink({ route: 'session.create', class: 'auth-tab' })
           Anmelden
@@ -28,11 +40,14 @@
         @end
       </nav>
 
-      {{-- Hier wird das Formular der jeweiligen Seite eingesetzt --}}
+      {{-- Hier wird das Formular der jeweiligen Seite eingesetzt
+           (aus login.edge oder signup.edge) --}}
       {{{ await $slots.main() }}}
 
     </main>
 
+    {{-- Kurze Meldungen, z. B. bei falschem Passwort (aus dem Starterkit) --}}
     @include('partials/flash_alerts')
+
   </body>
 </html>

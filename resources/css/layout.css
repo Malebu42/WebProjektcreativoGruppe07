@@ -1,117 +1,124 @@
 /* =============================================
-   Layout von Creativo
-   Zuerst die Regeln fürs Handy,
-   unten ab 768 px Breite die Regeln für Laptop.
+   Layout der App (alle Seiten nach dem Login)
+   Obere Leiste, Seitenleiste (Laptop) und Leiste unten (Handy).
+   "Mobile First": Zuerst gelten die Regeln fürs Handy,
+   ganz unten kommen ab 768 px Breite die Regeln für Tablet/Laptop dazu.
    ============================================= */
 
-/* Ganze Seite */
+/* ---------- Ganze Seite ---------- */
 body.app {
-  margin: 0;
-  background: #f5f7fb;
-  color: #111827;
+  margin: 0;                   /* Standard-Abstand des Browsers entfernen */
+  background: #f5f7fb;         /* hellgrauer Hintergrund */
+  color: #111827;              /* fast schwarze Schrift */
 }
 
 /* ---------- Obere Leiste ---------- */
 .topbar {
-  display: flex;                    /* Logo und Button nebeneinander */
-  justify-content: space-between;   /* Logo links, Button rechts */
-  align-items: center;              /* vertikal mittig */
-  padding: 12px 16px;
-  background: white;
-  border-bottom: 1px solid #e5e7eb;
+  display: flex;                    /* Logo und Abmelden-Button nebeneinander */
+  justify-content: space-between;   /* Logo ganz links, Button ganz rechts */
+  align-items: center;              /* beide auf gleicher Höhe */
+  padding: 12px 16px;               /* Innenabstand: 12 px oben/unten, 16 px links/rechts */
+  background: white;                /* weißer Hintergrund */
+  border-bottom: 1px solid #e5e7eb; /* dünne graue Linie unten */
 }
 
+/* Logo "Creativo" */
 .topbar__logo {
-  font-size: 22px;
-  font-weight: bold;
-  color: #2563eb;                   /* Blau aus dem Entwurf */
-  text-decoration: none;            /* Link nicht unterstreichen */
+  font-size: 22px;             /* große Schrift */
+  font-weight: bold;           /* fett */
+  color: #2563eb;              /* unser Blau */
+  text-decoration: none;       /* Link nicht unterstreichen */
 }
 
-/* ---------- Inhalt ---------- */
+/* ---------- Inhalt der Seite (Handy) ---------- */
 .page-content {
-  padding: 16px;
-  padding-bottom: 80px;             /* Platz für die Leiste unten */
+  padding: 16px;               /* Abstand zum Bildschirmrand */
+  padding-bottom: 80px;        /* unten extra Platz, damit die Leiste unten nichts verdeckt */
 }
 
 /* ---------- Seitenleiste: auf dem Handy versteckt ---------- */
 .sidebar {
-  display: none;
+  display: none;               /* ausblenden, auf dem Handy gibt es die Leiste unten */
 }
 
-/* ---------- Leiste unten (Handy) ---------- */
+/* ---------- Leiste unten (nur Handy) ---------- */
 .bottom-nav {
-  position: fixed;                  /* bleibt immer am unteren Rand */
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: space-around;    /* Icons gleichmäßig verteilen */
-  padding: 12px 0;
-  background: white;
-  border-top: 1px solid #e5e7eb;
+  position: fixed;                 /* bleibt immer am Bildschirm, auch beim Scrollen */
+  bottom: 0;                       /* ganz unten */
+  left: 0;                         /* von ganz links ... */
+  right: 0;                        /* ... bis ganz rechts */
+  display: flex;                   /* Icons nebeneinander */
+  justify-content: space-around;   /* Icons gleichmäßig verteilen */
+  padding: 12px 0;                 /* Innenabstand oben/unten */
+  background: white;               /* weißer Hintergrund */
+  border-top: 1px solid #e5e7eb;   /* dünne graue Linie oben */
 }
 
+/* Ein Icon in der unteren Leiste */
 .bottom-nav__item {
-  color: #6b7280;                   /* grau */
+  color: #6b7280;              /* grau, solange es nicht die aktuelle Seite ist */
 }
 
-/* Die aktuelle Seite wird blau */
+/* Icon der aktuellen Seite.
+   aria-current="page" setzt @navLink automatisch. */
 .bottom-nav__item[aria-current='page'] {
-  color: #2563eb;
+  color: #2563eb;              /* blau */
 }
 
-/* Menüpunkte ohne Seite etwas blasser */
+/* Menüpunkte, deren Seite es noch nicht gibt (route: null in app.edge) */
 .is-disabled {
-  opacity: 0.5;
+  opacity: 0.5;                /* halb durchsichtig, damit man sieht: noch nicht klickbar */
 }
 
 /* ---------- Ab 768 px Breite (Tablet, Laptop) ---------- */
+/* Alles hier drin gilt nur, wenn der Bildschirm mindestens 768 px breit ist */
 @media (min-width: 768px) {
 
-  /* Leiste unten ausblenden */
+  /* Leiste unten ausblenden, am Laptop gibt es die Seitenleiste */
   .bottom-nav {
     display: none;
   }
 
   /* Seitenleiste und Inhalt nebeneinander */
   .app-shell {
-    display: flex;
-    gap: 24px;
-    padding: 24px;
+    display: flex;             /* nebeneinander */
+    gap: 24px;                 /* 24 px Abstand zwischen Seitenleiste und Inhalt */
+    padding: 24px;             /* Abstand zum Rand */
   }
 
-  /* Seitenleiste einblenden, Punkte untereinander */
+  /* Seitenleiste einblenden */
   .sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 220px;
+    display: flex;             /* sichtbar machen (überschreibt "none" von oben) */
+    flex-direction: column;    /* Menüpunkte untereinander statt nebeneinander */
+    gap: 4px;                  /* kleiner Abstand zwischen den Menüpunkten */
+    width: 220px;              /* feste Breite der Seitenleiste */
   }
 
+  /* Ein Menüpunkt in der Seitenleiste */
   .sidebar__item {
-    display: flex;                  /* Icon und Text nebeneinander */
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    color: #111827;
-    text-decoration: none;
+    display: flex;             /* Icon und Text nebeneinander */
+    align-items: center;       /* auf gleicher Höhe */
+    gap: 12px;                 /* Abstand zwischen Icon und Text */
+    padding: 10px 14px;        /* Innenabstand, damit man gut klicken kann */
+    border-radius: 10px;       /* abgerundete Ecken */
+    color: #111827;            /* dunkle Schrift */
+    text-decoration: none;     /* Link nicht unterstreichen */
   }
 
+  /* Wenn die Maus über einem Menüpunkt ist */
   .sidebar__item:hover {
-    background: #eff4ff;            /* hellblau beim Drüberfahren */
+    background: #eff4ff;       /* hellblauer Hintergrund */
   }
 
-  /* Die aktuelle Seite blau hinterlegt, wie im Wireframe */
+  /* Menüpunkt der aktuellen Seite, wie im Wireframe blau hinterlegt */
   .sidebar__item[aria-current='page'] {
-    background: #2563eb;
-    color: white;
+    background: #2563eb;       /* blauer Hintergrund */
+    color: white;              /* weiße Schrift */
   }
 
-  /* Inhalt nimmt den restlichen Platz ein */
+  /* Inhalt der Seite */
   .page-content {
-    flex: 1;
-    padding: 0;
+    flex: 1;                   /* nimmt den ganzen restlichen Platz neben der Seitenleiste ein */
+    padding: 0;                /* kein eigener Abstand, .app-shell hat schon welchen */
   }
 }

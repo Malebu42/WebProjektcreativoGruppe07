@@ -1,70 +1,72 @@
 /* =============================================
-   Gestaltung der Seiten Anmelden und Registrieren
+   Gestaltung der Seiten "Anmelden" und "Registrieren"
    ============================================= */
 
-/* Ganze Seite: grauer Hintergrund, Karte in der Mitte */
+/* ---------- Ganze Seite ---------- */
+/* Grauer Hintergrund, weiße Karte genau in der Mitte */
 .auth-page {
-  margin: 0;
-  min-height: 100vh;              /* mindestens so hoch wie der Bildschirm */
-  box-sizing: border-box;         /* Innenabstand zählt zur Höhe dazu */
-  padding: 16px;
-  display: flex;
-  justify-content: center;        /* waagerecht mittig */
-  align-items: center;            /* senkrecht mittig */
-  background: #f5f7fb;
-  --btn: #2563eb;                 /* Buttons des Starterkits blau färben */
+  margin: 0;                   /* Standard-Abstand des Browsers entfernen */
+  min-height: 100vh;           /* Seite mindestens so hoch wie der Bildschirm */
+  box-sizing: border-box;      /* Innenabstand zählt zur Höhe dazu, damit nichts übersteht */
+  padding: 16px;               /* etwas Abstand zum Bildschirmrand (wichtig fürs Handy) */
+  display: flex;               /* Flexbox, um die Karte zu zentrieren */
+  justify-content: center;     /* Karte waagerecht in die Mitte */
+  align-items: center;         /* Karte senkrecht in die Mitte */
+  background: #f5f7fb;         /* hellgrauer Hintergrund */
+  --btn: #2563eb;              /* Farbe der Starterkit-Buttons auf unser Blau ändern */
 }
 
-/* Weiße Karte mit dem Formular */
+/* ---------- Weiße Karte mit dem Formular ---------- */
 .auth-card {
-  width: 100%;
-  max-width: 400px;               /* nicht breiter als 400 px */
-  padding: 32px 24px;
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
+  width: 100%;                 /* auf dem Handy die ganze Breite nutzen */
+  max-width: 400px;            /* auf großen Bildschirmen aber nicht breiter als 400 px */
+  padding: 32px 24px;          /* Innenabstand: 32 px oben/unten, 24 px links/rechts */
+  background: white;           /* weißer Hintergrund */
+  border: 1px solid #e5e7eb;   /* dünner grauer Rahmen */
+  border-radius: 16px;         /* abgerundete Ecken */
 }
 
-/* Logo */
+/* ---------- Logo "Creativo" oben in der Karte ---------- */
 .auth-logo {
-  margin: 0 0 24px;
-  text-align: center;
-  font-size: 28px;
-  font-weight: bold;
-  color: #2563eb;
+  margin: 0 0 24px;            /* nur unten Abstand zu den Reitern */
+  text-align: center;          /* mittig */
+  font-size: 28px;             /* große Schrift */
+  font-weight: bold;           /* fett */
+  color: #2563eb;              /* unser Blau */
 }
 
-/* Reiter nebeneinander, mit Linie darunter */
+/* ---------- Reiter "Anmelden" / "Registrieren" ---------- */
 .auth-tabs {
-  display: flex;
-  margin-bottom: 24px;
-  border-bottom: 1px solid #e5e7eb;
+  display: flex;                    /* beide Reiter nebeneinander */
+  margin-bottom: 24px;              /* Abstand zum Formular darunter */
+  border-bottom: 1px solid #e5e7eb; /* graue Linie unter den Reitern */
 }
 
-/* Ein Reiter: nimmt die Hälfte der Breite ein */
+/* Ein einzelner Reiter */
 .auth-tab {
-  flex: 1;
-  padding: 10px 0;
-  text-align: center;
-  color: #6b7280;
-  text-decoration: none;
-  border-bottom: 2px solid transparent;
+  flex: 1;                              /* jeder Reiter nimmt die Hälfte der Breite ein */
+  padding: 10px 0;                      /* Innenabstand oben/unten */
+  text-align: center;                   /* Text mittig */
+  color: #6b7280;                       /* grau, solange der Reiter nicht aktiv ist */
+  text-decoration: none;                /* Link nicht unterstreichen */
+  border-bottom: 2px solid transparent; /* unsichtbare Linie, damit nichts "springt", wenn er aktiv wird */
 }
 
-/* Aktiver Reiter: blau mit blauer Linie */
+/* Aktiver Reiter (die Seite, auf der man gerade ist).
+   aria-current="page" setzt @navLink automatisch. */
 .auth-tab[aria-current='page'] {
-  color: #2563eb;
-  font-weight: bold;
-  border-bottom-color: #2563eb;
+  color: #2563eb;               /* blaue Schrift */
+  font-weight: bold;            /* fett */
+  border-bottom-color: #2563eb; /* blaue Linie darunter wird sichtbar */
 }
 
-/* Überschrift und Untertitel */
+/* ---------- Überschrift und Untertitel ---------- */
 .auth-title {
-  margin: 0 0 4px;
-  font-size: 22px;
+  margin: 0 0 4px;             /* nur unten kleiner Abstand zum Untertitel */
+  font-size: 22px;             /* Überschrift etwas größer */
 }
 
 .auth-sub {
-  margin: 0 0 20px;
-  color: #6b7280;
+  margin: 0 0 20px;            /* Abstand zum Formular */
+  color: #6b7280;              /* grauer Text */
 }
