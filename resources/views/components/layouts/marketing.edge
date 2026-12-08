@@ -1,44 +1,60 @@
 {{--
   Rahmen für die Startseite (für Besucher, die noch nicht angemeldet sind).
-  Oben: Logo links, Buttons rechts. Darunter der Inhalt der Seite.
+  Aufbau: oben eine Leiste mit Logo und Buttons, darunter der Inhalt der Seite.
 --}}
 <!DOCTYPE html>
+{{-- lang="de": Seite ist auf Deutsch. data-theme="light": immer helles Design --}}
 <html lang="de" data-theme="light">
   <head>
+    {{-- Zeichensatz, damit Umlaute wie ä, ö, ü richtig angezeigt werden --}}
     <meta charset="utf-8" />
+    {{-- Sorgt dafür, dass die Seite auf dem Handy richtig skaliert wird --}}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {{-- Text, der im Browser-Tab steht --}}
     <title>Creativo</title>
+    {{-- Bindet unser CSS und JavaScript ein (Vite baut die Dateien zusammen) --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Aus dem Starterkit, nur für die Fehlersuche während der Entwicklung --}}
     @stack('dumper')
   </head>
 
+  {{-- Klasse "home-page": damit gilt das Design aus home.css für diese Seite --}}
   <body class="home-page">
 
-    {{-- Obere Leiste --}}
+    {{-- Obere Leiste: Logo links, Buttons rechts --}}
     <header class="home-header">
+
+      {{-- Logo-Schriftzug --}}
       <span class="home-logo">Creativo</span>
 
+      {{-- Bereich für die Buttons rechts --}}
       <div class="home-header__buttons">
+
+        {{-- Prüfen, ob jemand angemeldet ist --}}
         @if(auth?.user)
-          {{-- Schon angemeldet: direkt zur App --}}
+          {{-- Angemeldet: Button, der direkt zur App führt --}}
           @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
             Zur Startseite
           @end
         @else
-          {{-- Noch nicht angemeldet --}}
+          {{-- Nicht angemeldet: Button zur Anmeldung (unauffällig, ohne Hintergrund) --}}
           @link({ route: 'session.create', class: 'btn btn--ghost btn--sm' })
             Anmelden
           @end
+          {{-- Button zur Registrierung (blau hervorgehoben) --}}
           @link({ route: 'new_account.create', class: 'btn btn--primary btn--sm' })
             Registrieren
           @end
         @end
+
       </div>
     </header>
 
-    {{-- Hier wird der Inhalt der Seite eingesetzt --}}
+    {{-- Hier wird der Inhalt der jeweiligen Seite eingesetzt (z. B. aus home.edge) --}}
     {{{ await $slots.main() }}}
 
+    {{-- Kurze Meldungen wie "Erfolgreich abgemeldet" (aus dem Starterkit) --}}
     @include('partials/flash_alerts')
+
   </body>
 </html>

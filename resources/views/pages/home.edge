@@ -1,22 +1,40 @@
+{{--
+  Startseite für Besucher, die noch nicht angemeldet sind.
+  Sie erklärt kurz, was Creativo ist, und führt zur Registrierung.
+--}}
+
+{{-- Diese Seite benutzt den Rahmen aus layouts/marketing.edge (obere Leiste mit Logo und Buttons) --}}
 @layouts.marketing()
+
+  {{-- Hauptbereich in der Mitte der Seite (Design in home.css unter .home-hero) --}}
   <main class="home-hero">
+
+    {{-- Große Überschrift --}}
     <h1 class="home-title">Teile deine kreativen Projekte</h1>
 
+    {{-- Kurzer Text, der erklärt, was Creativo ist --}}
     <p class="home-text">
       Creativo ist die Community für alle, die gerne etwas erschaffen.
       Zeig deine Projekte mit Bildern, entdecke Beiträge anderer
       und tausch dich in Themenbereichen aus.
     </p>
 
+    {{-- Großer blauer Button zur Registrierung.
+         @link baut einen Link aus dem Namen der Route 'new_account.create',
+         so stimmt die Adresse automatisch, auch wenn sie sich später ändert. --}}
     @link({ route: 'new_account.create', class: 'btn btn--primary' })
       Jetzt kostenlos registrieren
     @end
 
+    {{-- Zeile für Leute, die schon ein Konto haben: Link zur Anmeldung --}}
     <p class="home-login">
       Schon dabei?
       @link({ route: 'session.create' })
         Anmelden
       @end
     </p>
+
   </main>
+
+{{-- Ende des Layouts: alles darüber wird in den Rahmen eingesetzt --}}
 @end

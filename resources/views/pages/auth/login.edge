@@ -1,21 +1,44 @@
+{{--
+  Seite "Anmelden".
+  Enthält das Formular mit E-Mail und Passwort.
+--}}
+
+{{-- Diese Seite benutzt den Rahmen aus layouts/auth.edge (Karte mit Logo und Reitern) --}}
 @layouts.auth()
+
+  {{-- Überschrift und kurzer Untertitel (Design in auth.css) --}}
   <h1 class="auth-title">Willkommen zurück</h1>
   <p class="auth-sub">Melde dich an, um weiterzumachen.</p>
 
+  {{-- Formular zum Anmelden.
+       route 'session.store': an diese Adresse werden die Daten geschickt.
+       method POST: Daten werden unsichtbar im Hintergrund gesendet, nicht in der Adresszeile.
+       @form fügt automatisch den CSRF-Schutz gegen gefälschte Anfragen hinzu. --}}
   @form({ route: 'session.store', method: 'POST', class: 'auth__form' })
 
+    {{-- Feld für die E-Mail.
+         name 'email' NICHT ändern, daran erkennt der Server das Feld. --}}
     @field.root({ name: 'email' })
+      {{-- Beschriftung über dem Feld --}}
       @!field.label({ text: 'E-Mail' })
+      {{-- Eingabefeld:
+           type 'email' prüft schon im Browser, ob es wie eine E-Mail aussieht,
+           autocomplete hilft dem Browser, gespeicherte Daten vorzuschlagen,
+           placeholder ist der graue Beispieltext --}}
       @!input.control({
         type: 'email',
         autocomplete: 'username',
         placeholder: 'name@beispiel.de',
       })
+      {{-- Zeigt eine Fehlermeldung an, wenn die Eingabe falsch war --}}
       @!field.error()
     @end
 
+    {{-- Feld für das Passwort.
+         name 'password' NICHT ändern. --}}
     @field.root({ name: 'password' })
       @!field.label({ text: 'Passwort' })
+      {{-- type 'password' versteckt die Eingabe mit Punkten --}}
       @!input.control({
         type: 'password',
         autocomplete: 'current-password',
@@ -24,7 +47,11 @@
       @!field.error()
     @end
 
+    {{-- Button zum Absenden.
+         block: true = Button geht über die ganze Breite der Karte --}}
     @!button({ text: 'Anmelden', type: 'submit', block: true })
 
   @end
+
+{{-- Ende des Layouts --}}
 @end
