@@ -34,5 +34,9 @@ router
     router.post('profile', [controllers.Profile, 'update']).as('profile.update')
     router.post('profile/password', [controllers.Profile, 'updatePassword']).as('profile.password')
     router.post('profile/avatar', [controllers.Profile, 'updateAvatar']).as('profile.avatar')
+
+        // Kalender: zeigt, an welchen Tagen der Nutzer aktiv war (Zusatzfunktion US-07)
+    // Steht in der auth-Gruppe, damit nur angemeldete Nutzer die Seite sehen können
+    router.on('/calendar').render('pages/calendar').as('calendar')
   })
   .use(middleware.auth())

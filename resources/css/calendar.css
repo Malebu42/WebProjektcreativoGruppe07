@@ -1,0 +1,120 @@
+/* Styles für die Kalender-Seite (Zusatzfunktion US-07) */
+
+/* Der ganze Kalender: weiße Karte mit abgerundeten Ecken, nicht breiter als 600px */
+#calendar {
+  max-width: 600px;
+  margin-top: 24px;
+  padding: 16px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+/* Überschrift "Dezember 2026": etwas kleiner und mit Abstand nach unten */
+#calendar h2 {
+  font-size: 1.25rem;
+  margin-bottom: 16px;
+}
+
+/* Das Raster: 7 gleich breite Spalten (Mo bis So) mit kleinem Abstand dazwischen */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+/* Kopfzeile mit den Wochentagen: zentriert, fett und grau */
+.calendar-weekday {
+  text-align: center;
+  font-weight: bold;
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+/* Ein einzelner Tag: Kästchen mit hellgrauem Hintergrund, Zahl in der Mitte */
+.calendar-day {
+  text-align: center;
+  padding: 10px 0;
+  background: #f3f4f6;
+  border-radius: 8px;
+}
+
+/* Der heutige Tag: blau wie unsere Buttons, mit weißer, fetter Zahl */
+.calendar-today {
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+}
+/* Hand-Symbol beim Drüberfahren, zeigt: Hier kann man klicken */
+.calendar-day {
+  cursor: pointer;
+}
+
+/* Maus über einem Tag: etwas dunkleres Grau */
+.calendar-day:hover {
+  background: #e5e7eb;
+}
+
+/* Beim heutigen Tag bleibt es beim Drüberfahren blau (nur etwas dunkler) */
+.calendar-today:hover {
+  background: #1d4ed8;
+}
+
+/* Wenn man mit der Tastatur (Tab) auf einen Tag springt: blauer Rahmen, damit man sieht, wo man ist */
+.calendar-day:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Infobereich unter dem Kalender: Abstand nach oben und leicht grauer Kasten */
+.calendar-info {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  color: #374151;
+}
+/* Kopfzeile: Pfeil links, Monat in der Mitte, Pfeil rechts, alles in einer Reihe */
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+/* In der Kopfzeile braucht die Überschrift keinen eigenen Abstand nach unten */
+.calendar-header h2 {
+  margin-bottom: 0;
+}
+
+/* Die beiden Pfeil-Buttons: kleines weißes Kästchen mit Rahmen */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Wenn man mit der Maus drüberfährt, wird der Button leicht grau */
+.calendar-nav:hover {
+  background: #f3f4f6;
+}
+
+/* Auf kleinen Bildschirmen (Handy): Kästchen etwas kleiner, damit alles reinpasst */
+@media (max-width: 600px) {
+  #calendar {
+    padding: 10px;
+  }
+
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .calendar-day {
+    padding: 8px 0;
+    font-size: 0.9rem;
+  }
+}
