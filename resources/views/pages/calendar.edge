@@ -37,6 +37,11 @@
 
       {{-- Das Raster mit Wochentagen und Tagen. Wird von JavaScript gefüllt --}}
       <div id="calendar-days" class="calendar-grid"></div>
+            {{-- Hier steht, welcher Tag angeklickt wurde. Später kommen hier die Beiträge dieses Tages hin --}}
+      {{-- aria-live: Der Screenreader liest den neuen Text vor, sobald man einen Tag anklickt --}}
+      <div id="calendar-info" class="calendar-info" aria-live="polite">
+        Klicke auf einen Tag, um deine Beiträge zu sehen.
+      </div>
 
     </div>
 
@@ -87,11 +92,21 @@
           html += '<div class="calendar-empty"></div>'
         }
 
-        // Alle Tage des Monats von 1 bis zum letzten Tag
+                // Alle Tage des Monats von 1 bis zum letzten Tag
         for (let day = 1; day <= daysInMonth; day++) {
-          html += '<div class="calendar-day">' + day + '</div>'
-        }
 
+          // Prüfen, ob dieser Tag heute ist: Tag, Monat und Jahr müssen alle stimmen
+          const isToday = day === today.getDate() && month === today.getMonth() && year === today.getFullYear()
+
+          if (isToday) {
+            // Heute bekommt eine extra Klasse für die blaue Farbe
+            // aria-current="date" sagt Screenreadern: "Das ist der heutige Tag"
+            html += '<button type="button" class="calendar-day calendar-today" aria-current="date" onclick="showDay(' + day + ')">' + day + '</button>'
+          } else {
+            // Alle anderen Tage sehen normal aus
+            html += '<button type="button" class="calendar-day" onclick="showDay(' + day + ')">' + day + '</button>'
+          }
+        }
         // Den fertigen HTML-Code in das Raster schreiben (ersetzt den alten Monat)
         document.getElementById('calendar-days').innerHTML = html
       }
@@ -122,6 +137,17 @@
 
         // Kalender mit dem neuen Monat neu zeichnen
         drawCalendar()
+      }
+
+            // Wird ausgeführt, wenn man auf einen Tag klickt. "day" ist die Zahl des Tages, z. B. 8
+      function showDay(day) {
+        // Das ausgewählte Datum als Text, z. B. "8. Dezember 2026"
+        const dateText = day + '. ' + monthNames[month] + ' ' + year
+
+        // Den Text in den Infobereich unter dem Kalender schreiben
+        // (Die Beiträge des Tages kommen später dazu, sobald es Beiträge in der Datenbank gibt)
+        document.getElementById('calendar-info').innerHTML =
+          '<strong>' + dateText + '</strong><br>An diesem Tag hast du noch keine Beiträge erstellt.'
       }
 
       // Beim Öffnen der Seite den Kalender einmal zeichnen

@@ -38,6 +38,42 @@
   background: #f3f4f6;
   border-radius: 8px;
 }
+
+/* Der heutige Tag: blau wie unsere Buttons, mit weißer, fetter Zahl */
+.calendar-today {
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+}
+/* Hand-Symbol beim Drüberfahren, zeigt: Hier kann man klicken */
+.calendar-day {
+  cursor: pointer;
+}
+
+/* Maus über einem Tag: etwas dunkleres Grau */
+.calendar-day:hover {
+  background: #e5e7eb;
+}
+
+/* Beim heutigen Tag bleibt es beim Drüberfahren blau (nur etwas dunkler) */
+.calendar-today:hover {
+  background: #1d4ed8;
+}
+
+/* Wenn man mit der Tastatur (Tab) auf einen Tag springt: blauer Rahmen, damit man sieht, wo man ist */
+.calendar-day:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Infobereich unter dem Kalender: Abstand nach oben und leicht grauer Kasten */
+.calendar-info {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  color: #374151;
+}
 /* Kopfzeile: Pfeil links, Monat in der Mitte, Pfeil rechts, alles in einer Reihe */
 .calendar-header {
   display: flex;
