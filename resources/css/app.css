@@ -3,6 +3,7 @@
 @import './layout.css'; /* Layout der App: obere Leiste, Seitenleiste, Leiste unten */
 @import './auth.css';   /* Seiten Anmelden und Registrieren */
 @import './home.css';   /* Startseite für Besucher */
+@import './calendar.css'; /* Kalender-Seite */
 /* ==========================================================================
    AdonisJS Starter Kit
    Tokens are the only thing you need to touch to re-theme.

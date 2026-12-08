@@ -1,0 +1,133 @@
+{{-- Kalender-Seite (Zusatzfunktion US-07) --}}
+{{-- Hier sieht der angemeldete Nutzer einen Monatskalender mit seinen Aktivitäten --}}
+
+{{-- Nutzt das normale App-Layout (Topbar, Menü links bzw. unten), Titel im Browser-Tab: "Kalender" --}}
+@layouts.app({ title: 'Kalender' })
+
+  {{-- @page() kommt aus dem Starter-Kit und sorgt für den normalen Seitenrahmen, genau wie beim Dashboard --}}
+  @page()
+
+    {{-- Überschrift der Seite --}}
+    <h1>Kalender</h1>
+
+    {{-- Kurzer Text, damit der Nutzer weiß, wofür die Seite da ist --}}
+    <p>Hier siehst du, an welchen Tagen du Beiträge erstellt hast.</p>
+
+    {{-- Die weiße Kalender-Karte --}}
+    <div id="calendar">
+
+      {{-- Kopfzeile: Pfeil links, Monat in der Mitte, Pfeil rechts --}}
+      <div class="calendar-header">
+
+        {{-- Button für den vorherigen Monat. aria-label ist für Screenreader, weil der Button nur ein Icon hat --}}
+        <button type="button" class="calendar-nav" onclick="previousMonth()" aria-label="Vorheriger Monat">
+          @svg('lucide:chevron-left')
+        </button>
+
+        {{-- Hier schreibt JavaScript den Monat rein, z. B. "Dezember 2026" --}}
+        {{-- aria-live sorgt dafür, dass ein Screenreader den neuen Monat vorliest, wenn er sich ändert --}}
+        <h2 id="calendar-title" aria-live="polite"></h2>
+
+        {{-- Button für den nächsten Monat --}}
+        <button type="button" class="calendar-nav" onclick="nextMonth()" aria-label="Nächster Monat">
+          @svg('lucide:chevron-right')
+        </button>
+
+      </div>
+
+      {{-- Das Raster mit Wochentagen und Tagen. Wird von JavaScript gefüllt --}}
+      <div id="calendar-days" class="calendar-grid"></div>
+
+    </div>
+
+    {{-- JavaScript, das den Kalender zeichnet und die Pfeile steuert --}}
+    <script>
+      // Das heutige Datum holen
+      const today = new Date()
+
+      // Der Monat, der gerade angezeigt wird. Am Anfang ist das der heutige Monat.
+      // "let" statt "const", weil sich die Werte ändern, wenn man auf die Pfeile klickt
+      // (Achtung: Monate zählen ab 0, also 0 = Januar, 11 = Dezember)
+      let year = today.getFullYear()
+      let month = today.getMonth()
+
+      // Namen der Monate, damit wir "Dezember" statt "11" anzeigen können
+      const monthNames = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+        'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
+      // Die Wochentage für die Kopfzeile
+      const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+
+      // Diese Funktion zeichnet den Kalender für den Monat, der in "year" und "month" steht
+      function drawCalendar() {
+        // Wie viele Tage hat der Monat? Trick: Tag 0 des nächsten Monats = letzter Tag dieses Monats
+        const daysInMonth = new Date(year, month + 1, 0).getDate()
+
+        // An welchem Wochentag ist der 1. des Monats? (0 = Sonntag, 1 = Montag, ... 6 = Samstag)
+        let firstWeekday = new Date(year, month, 1).getDay()
+
+        // Bei uns fängt die Woche am Montag an, deshalb machen wir aus Sonntag (0) die 7
+        if (firstWeekday === 0) {
+          firstWeekday = 7
+        }
+
+        // Monat und Jahr in die Überschrift schreiben, z. B. "Dezember 2026"
+        document.getElementById('calendar-title').textContent = monthNames[month] + ' ' + year
+
+        // Hier bauen wir den HTML-Code für das Raster Stück für Stück zusammen
+        let html = ''
+
+        // Die Wochentage als Kopfzeile
+        for (let i = 0; i < weekdays.length; i++) {
+          html += '<div class="calendar-weekday">' + weekdays[i] + '</div>'
+        }
+
+        // Leere Felder vor dem 1., damit der 1. unter dem richtigen Wochentag steht
+        for (let i = 1; i < firstWeekday; i++) {
+          html += '<div class="calendar-empty"></div>'
+        }
+
+        // Alle Tage des Monats von 1 bis zum letzten Tag
+        for (let day = 1; day <= daysInMonth; day++) {
+          html += '<div class="calendar-day">' + day + '</div>'
+        }
+
+        // Den fertigen HTML-Code in das Raster schreiben (ersetzt den alten Monat)
+        document.getElementById('calendar-days').innerHTML = html
+      }
+
+      // Wird beim Klick auf den linken Pfeil ausgeführt: einen Monat zurück
+      function previousMonth() {
+        month = month - 1
+
+        // Vor Januar (0) kommt Dezember (11) vom Jahr davor
+        if (month < 0) {
+          month = 11
+          year = year - 1
+        }
+
+        // Kalender mit dem neuen Monat neu zeichnen
+        drawCalendar()
+      }
+
+      // Wird beim Klick auf den rechten Pfeil ausgeführt: einen Monat vor
+      function nextMonth() {
+        month = month + 1
+
+        // Nach Dezember (11) kommt Januar (0) vom nächsten Jahr
+        if (month > 11) {
+          month = 0
+          year = year + 1
+        }
+
+        // Kalender mit dem neuen Monat neu zeichnen
+        drawCalendar()
+      }
+
+      // Beim Öffnen der Seite den Kalender einmal zeichnen
+      drawCalendar()
+    </script>
+
+  @end
+
+@end
