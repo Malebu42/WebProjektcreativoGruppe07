@@ -1,0 +1,72 @@
+/* =============================================
+   Gestaltung der Startseite für Besucher
+   ============================================= */
+
+/* Ganze Seite */
+.home-page {
+  margin: 0;
+  min-height: 100vh;
+  background: #f5f7fb;
+  --btn: #2563eb;               /* Buttons des Starterkits blau färben */
+}
+
+/* Obere Leiste: Logo links, Buttons rechts */
+.home-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: white;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.home-logo {
+  font-size: 24px;
+  font-weight: bold;
+  color: #2563eb;
+}
+
+.home-header__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* Inhalt in der Mitte */
+.home-hero {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 80px 24px;
+  text-align: center;
+}
+
+.home-title {
+  margin: 0 0 16px;
+  font-size: 36px;
+}
+
+.home-text {
+  margin: 0 0 32px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: #6b7280;
+}
+
+.home-login {
+  margin-top: 16px;
+  color: #6b7280;
+}
+
+.home-login a {
+  color: #2563eb;
+}
+
+/* Auf dem Handy: kleinere Überschrift, weniger Abstand */
+@media (max-width: 600px) {
+  .home-title {
+    font-size: 28px;
+  }
+
+  .home-hero {
+    padding: 48px 16px;
+  }
+}
