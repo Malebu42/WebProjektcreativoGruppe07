@@ -3,15 +3,20 @@
 
   Aufbau:
   - Obere Leiste mit Logo und Abmelden
-  - Seitenleiste mit Menü (nur Desktop)
+  - Seitenleiste mit Menü (nur Laptop/Tablet)
   - Inhalt der jeweiligen Seite
-  - Leiste unten mit Menü (nur Smartphone)
+  - Leiste unten mit Menü (nur Handy)
 
   Beide Menüs werden aus derselben Liste "nav" gebaut.
+  Vorteil: Einen Menüpunkt ändert man nur an einer Stelle.
   Menüpunkte mit route: null haben noch keine Seite und sind noch nicht klickbar.
+  Das Design steht in layout.css.
 --}}
 
-{{-- Liste aller Menüpunkte --}}
+{{-- Liste aller Menüpunkte.
+     label = Text, der angezeigt wird
+     route = Name der Route, zu der der Link führt (null = Seite gibt es noch nicht)
+     icon  = Name des Icons aus der Icon-Sammlung "Lucide" --}}
 @let(nav = [
   { label: 'Startseite', route: 'dashboard', icon: 'lucide:house' },
   { label: 'Beitrag erstellen', route: 'posts.create', icon: 'lucide:plus' },
@@ -20,71 +25,97 @@
   { label: 'Profil', route: null, icon: 'lucide:user' },
 ])
 
-{{-- Titel, den die jeweilige Seite mitgibt --}}
+{{-- Titel, den die jeweilige Seite mitgibt (z. B. "Kalender") --}}
 @let(pageTitle = $props.get('title'))
 
 <!DOCTYPE html>
+{{-- lang="de": Seite ist auf Deutsch. data-theme="light": immer helles Design --}}
 <html lang="de" data-theme="light">
   <head>
+    {{-- Zeichensatz, damit Umlaute richtig angezeigt werden --}}
     <meta charset="utf-8" />
+    {{-- Sorgt dafür, dass die Seite auf dem Handy richtig skaliert wird --}}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {{-- Text im Browser-Tab: Titel der Seite, und wenn es keinen gibt, "Creativo" --}}
     <title>{{ pageTitle || 'Creativo' }}</title>
+    {{-- Bindet unser CSS und JavaScript ein --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Aus dem Starterkit, nur für die Fehlersuche --}}
     @stack('dumper')
   </head>
 
+  {{-- Klasse "app": damit gilt das Design aus layout.css --}}
   <body class="app">
 
-    {{-- Obere Leiste: Logo links, Abmelden rechts --}}
+    {{-- ===== Obere Leiste: Logo links, Abmelden rechts ===== --}}
     <header class="topbar">
+
+      {{-- Logo, das gleichzeitig ein Link zur Startseite ist.
+           urlFor('dashboard') erzeugt automatisch die richtige Adresse. --}}
       <a href="{{ urlFor('dashboard') }}" class="topbar__logo">Creativo</a>
 
+      {{-- Abmelden ist ein Formular statt einem Link, weil Abmelden etwas verändert (POST).
+           @form fügt automatisch den CSRF-Schutz gegen gefälschte Anfragen hinzu. --}}
       @form({ route: 'session.destroy', method: 'POST' })
         <button type="submit" class="btn btn--secondary btn--sm">
+          {{-- Abmelden-Icon --}}
           @svg('lucide:log-out', { width: 15, height: 15 })
           Abmelden
         </button>
       @end
     </header>
 
+    {{-- Rahmen um Seitenleiste und Inhalt (am Laptop nebeneinander, siehe layout.css) --}}
     <div class="app-shell">
 
-      {{-- Seitenleiste (nur Desktop) --}}
+      {{-- ===== Seitenleiste (nur Laptop/Tablet) ===== --}}
       <nav class="sidebar" aria-label="Hauptnavigation">
+
+        {{-- Schleife: für jeden Menüpunkt in der Liste "nav" einmal ausführen --}}
         @each(item in nav)
+
+          {{-- Prüfen: Gibt es für diesen Menüpunkt schon eine Route? --}}
           @if(item.route)
-            {{-- Seite existiert: echter Link --}}
+            {{-- Ja: echter Link.
+                 @navLink setzt bei der aktuellen Seite automatisch aria-current="page",
+                 dadurch wird der Menüpunkt in layout.css blau hinterlegt. --}}
             @navLink({ route: item.route, class: 'sidebar__item' })
               @svg(item.icon, { width: 20, height: 20 })
+              {{-- {{ }} gibt den Text sicher aus (Schutz vor XSS) --}}
               <span>{{ item.label }}</span>
             @end
           @else
-            {{-- Seite existiert noch nicht: nur anzeigen --}}
+            {{-- Nein: nur anzeigen, nicht klickbar.
+                 is-disabled macht ihn in layout.css blasser. --}}
             <span class="sidebar__item is-disabled">
               @svg(item.icon, { width: 20, height: 20 })
               <span>{{ item.label }}</span>
             </span>
           @end
+
         @end
       </nav>
 
-      {{-- Hier wird der Inhalt der jeweiligen Seite eingesetzt --}}
+      {{-- ===== Inhalt der Seite =====
+           Hier setzt AdonisJS den Inhalt der jeweiligen Seite ein (z. B. dashboard.edge) --}}
       <main class="page-content">
         {{{ await $slots.main() }}}
       </main>
 
     </div>
 
-    {{-- Leiste unten (nur Smartphone) --}}
+    {{-- ===== Leiste unten (nur Handy) =====
+         Gleiche Liste wie die Seitenleiste, aber nur mit Icons ohne Text. --}}
     <nav class="bottom-nav" aria-label="Hauptnavigation">
       @each(item in nav)
         @if(item.route)
-          {{-- Seite existiert: echter Link --}}
+          {{-- Echter Link. aria-label: Screenreader lesen den Namen vor,
+               obwohl nur das Icon zu sehen ist (Barrierefreiheit). --}}
           @navLink({ route: item.route, class: 'bottom-nav__item', 'aria-label': item.label })
             @svg(item.icon, { width: 24, height: 24 })
           @end
         @else
-          {{-- Seite existiert noch nicht: nur anzeigen --}}
+          {{-- Seite gibt es noch nicht: nur anzeigen, blasser --}}
           <span class="bottom-nav__item is-disabled" aria-label="{{ item.label }}">
             @svg(item.icon, { width: 24, height: 24 })
           </span>
@@ -92,7 +123,7 @@
       @end
     </nav>
 
-    {{-- Rückmeldungen wie "Erfolgreich gespeichert" (aus dem Starterkit) --}}
+    {{-- Kurze Meldungen wie "Erfolgreich gespeichert" (aus dem Starterkit) --}}
     @include('partials/flash_alerts')
 
   </body>

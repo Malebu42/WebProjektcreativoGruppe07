@@ -1,0 +1,80 @@
+/* =============================================
+   Gestaltung der Startseite für Besucher
+   (Seite, die man sieht, bevor man angemeldet ist)
+   ============================================= */
+
+/* ---------- Ganze Seite ---------- */
+.home-page {
+  margin: 0;                   /* Standard-Abstand des Browsers um die Seite entfernen */
+  min-height: 100vh;           /* Seite mindestens so hoch wie der Bildschirm (vh = Bildschirmhöhe) */
+  background: #f5f7fb;         /* hellgrauer Hintergrund wie im Rest der App */
+  --btn: #2563eb;              /* Farbe der Starterkit-Buttons auf unser Blau ändern */
+}
+
+/* ---------- Obere Leiste ---------- */
+.home-header {
+  display: flex;                    /* Logo und Buttons nebeneinander */
+  justify-content: space-between;   /* Logo ganz links, Buttons ganz rechts */
+  align-items: center;              /* beide vertikal auf gleicher Höhe */
+  padding: 16px 24px;               /* Innenabstand: 16 px oben/unten, 24 px links/rechts */
+  background: white;                /* weißer Hintergrund */
+  border-bottom: 1px solid #e5e7eb; /* dünne graue Linie unter der Leiste */
+}
+
+/* Logo-Schriftzug "Creativo" */
+.home-logo {
+  font-size: 24px;             /* große Schrift */
+  font-weight: bold;           /* fett */
+  color: #2563eb;              /* Blau aus unserem Entwurf */
+}
+
+/* Bereich mit den Buttons "Anmelden" und "Registrieren" */
+.home-header__buttons {
+  display: flex;               /* Buttons nebeneinander */
+  gap: 8px;                    /* 8 px Abstand zwischen den Buttons */
+}
+
+/* ---------- Inhalt in der Mitte ---------- */
+.home-hero {
+  max-width: 600px;            /* Inhalt höchstens 600 px breit, damit Text gut lesbar bleibt */
+  margin: 0 auto;              /* "auto" links und rechts = waagerecht in der Mitte */
+  padding: 80px 24px;          /* viel Platz oben/unten, etwas links/rechts */
+  text-align: center;          /* Text mittig ausrichten */
+}
+
+/* Große Überschrift */
+.home-title {
+  margin: 0 0 16px;            /* nur unten 16 px Abstand zum Text */
+  font-size: 36px;             /* große Schrift */
+}
+
+/* Beschreibungstext unter der Überschrift */
+.home-text {
+  margin: 0 0 32px;            /* unten 32 px Abstand zum Button */
+  font-size: 18px;             /* etwas größere Schrift als normal */
+  line-height: 1.6;            /* mehr Zeilenabstand für bessere Lesbarkeit */
+  color: #6b7280;              /* grauer Text, damit die Überschrift mehr auffällt */
+}
+
+/* Zeile "Schon dabei? Anmelden" */
+.home-login {
+  margin-top: 16px;            /* Abstand zum Button darüber */
+  color: #6b7280;              /* grauer Text */
+}
+
+/* Der Link "Anmelden" in dieser Zeile */
+.home-login a {
+  color: #2563eb;              /* blau, damit man sieht, dass er klickbar ist */
+}
+
+/* ---------- Anpassung für Handys ---------- */
+/* Gilt nur, wenn der Bildschirm höchstens 600 px breit ist */
+@media (max-width: 600px) {
+  .home-title {
+    font-size: 28px;           /* Überschrift kleiner, damit sie aufs Handy passt */
+  }
+
+  .home-hero {
+    padding: 48px 16px;        /* weniger Abstand, weil der Bildschirm kleiner ist */
+  }
+}

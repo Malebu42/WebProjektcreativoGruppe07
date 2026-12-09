@@ -1,5 +1,9 @@
-@import './layout.css';
-@import './auth.css';
+/* Eigene CSS-Dateien von Creativo einbinden.
+   @import muss ganz oben stehen, sonst ignoriert der Browser die Zeilen. */
+@import './layout.css'; /* Layout der App: obere Leiste, Seitenleiste, Leiste unten */
+@import './auth.css';   /* Seiten Anmelden und Registrieren */
+@import './home.css';   /* Startseite für Besucher */
+@import './calendar.css'; /* Kalender-Seite */
 /* ==========================================================================
    AdonisJS Starter Kit
    Tokens are the only thing you need to touch to re-theme.
