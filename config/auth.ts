@@ -1,6 +1,7 @@
 import { defineConfig } from '@adonisjs/auth'
-import { sessionGuard, sessionUserProvider } from '@adonisjs/auth/session'
+import { sessionGuard } from '@adonisjs/auth/session'
 import type { InferAuthenticators, InferAuthEvents, Authenticators } from '@adonisjs/auth/types'
+import { DbUserProvider } from '#auth/db_user_provider'
 
 /**
  * Authentication configuration.
@@ -26,11 +27,10 @@ const authConfig = defineConfig({
 
       /**
        * User provider configuration.
-       * Defines how to fetch and verify user credentials.
+       * Eigener Provider: lädt den angemeldeten User per Lucid Query
+       * aus der Tabelle "users" (kein User-Model).
        */
-      provider: sessionUserProvider({
-        model: () => import('#models/user'),
-      }),
+      provider: new DbUserProvider(),
     }),
   },
 })

@@ -12,9 +12,9 @@
       {{-- TODO (Sofia, JavaScript): Vorschau des gewählten Bildes anzeigen.
            Das Eingabefeld findest du mit: document.querySelector('input[name="avatar"]') --}}
       <div id="avatar-preview" style="margin-bottom: 8px;">
-        @if(user.avatarUrl)
+        @if(user.avatar_url)
           <img
-            src="/uploads/{{ user.avatarUrl }}"
+            src="/uploads/{{ user.avatar_url }}"
             alt="Aktuelles Profilbild"
             width="96"
             height="96"
@@ -37,7 +37,7 @@
     @form({ route: 'profile.update', method: 'POST' })
       @field.root({ name: 'displayName' })
         @!field.label({ text: 'Anzeigename' })
-        @!input.control({ value: user.displayName, autocomplete: 'nickname' })
+        @!input.control({ value: user.display_name, autocomplete: 'nickname' })
         @!field.error()
       @end
 

@@ -26,9 +26,12 @@ const dbConfig = defineConfig({
         naturalSort: true,
         paths: ['database/migrations'],
       },
+      /**
+       * Aus: Das Projekt arbeitet ohne Models, deshalb wird
+       * database/schema.ts (Model-Klassen) nicht mehr erzeugt.
+       */
       schemaGeneration: {
-        enabled: true,
-        rulesPaths: ['./database/schema_rules.js'],
+        enabled: false,
       },
       /**
        * Emit SQL queries to the logger in development.
@@ -54,8 +57,7 @@ const dbConfig = defineConfig({
     //     paths: ['database/migrations'],
     //   },
     //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
+    //     enabled: false,
     //   },
     //   debug: app.inDev,
     // },
@@ -78,8 +80,7 @@ const dbConfig = defineConfig({
     //     paths: ['database/migrations'],
     //   },
     //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
+    //     enabled: false,
     //   },
     //   debug: app.inDev,
     // },
@@ -102,8 +103,7 @@ const dbConfig = defineConfig({
     //     paths: ['database/migrations'],
     //   },
     //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
+    //     enabled: false,
     //   },
     //   debug: app.inDev,
     // },
@@ -124,8 +124,7 @@ const dbConfig = defineConfig({
     //     paths: ['database/migrations'],
     //   },
     //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
+    //     enabled: false,
     //   },
     //   debug: app.inDev,
     // },
