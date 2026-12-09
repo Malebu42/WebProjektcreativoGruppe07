@@ -6,6 +6,9 @@ build
 tmp/*
 !tmp/.gitkeep
 
+# Hochgeladene Dateien (Profilbilder, Beitragsbilder), siehe config/drive.ts
+storage/
+
 # Secrets
 # .env
 # .env.local
