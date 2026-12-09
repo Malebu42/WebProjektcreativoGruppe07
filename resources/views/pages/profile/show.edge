@@ -3,25 +3,25 @@
     {{-- Profilkopf: Bild (oder Initialen), Name und Bio --}}
     <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;">
 
-      @if(user.avatarUrl)
+      @if(user.avatar_url)
         <img
-          src="/uploads/{{ user.avatarUrl }}"
-          alt="Profilbild von {{ user.displayName }}"
+          src="/uploads/{{ user.avatar_url }}"
+          alt="Profilbild von {{ user.display_name }}"
           width="96"
           height="96"
           style="border-radius: 50%; object-fit: cover;"
         >
       @else
-        {{-- Kein Foto vorhanden: Initialen anzeigen (kommt aus dem User-Model) --}}
+        {{-- Kein Foto vorhanden: Initialen anzeigen (berechnet im ProfileController) --}}
         <div
           aria-hidden="true"
           style="width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; background: var(--subtle, #ccc);"
         >
-          {{ user.initials }}
+          {{ initials }}
         </div>
       @end
 
-      <h1>{{ user.displayName }}</h1>
+      <h1>{{ user.display_name }}</h1>
 
       @if(user.bio)
         <p>{{ user.bio }}</p>
@@ -34,7 +34,36 @@
       @end
     </div>
 
-    {{-- TODO (Marius/Izem): Beitragskacheln und Follower-Zahlen,
-         sobald Beiträge und Relationen im Projekt vorhanden sind. --}}
+    {{-- Zahlen: Beiträge, Follower, Gefolgt (geladen im ProfileController) --}}
+    <ul style="display: flex; justify-content: center; gap: 24px; list-style: none; padding: 0; margin: 16px 0; text-align: center;">
+      <li><strong>{{ posts.length }}</strong><br>Beiträge</li>
+      <li><strong>{{ followerCount }}</strong><br>Follower</li>
+      <li><strong>{{ followingCount }}</strong><br>Gefolgt</li>
+    </ul>
+
+    {{-- Beitragskacheln: erstes Bild jedes Beitrags, neueste zuerst --}}
+    <h2>Beiträge</h2>
+    @if(posts.length)
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px;">
+        @each(post in posts)
+          {{-- TODO (Schritt 5): Kachel auf die Detailseite des Beitrags verlinken --}}
+          <figure style="margin: 0;">
+            @if(post.cover_url)
+              <img
+                src="/uploads/{{ post.cover_url }}"
+                alt="{{ post.title }}"
+                style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;"
+              >
+            @end
+            <figcaption>{{ post.title }}</figcaption>
+          </figure>
+        @end
+      </div>
+    @else
+      <p>Noch keine Beiträge.</p>
+      @link({ route: 'posts.create' })
+        Ersten Beitrag erstellen
+      @end
+    @end
   @end
 @end

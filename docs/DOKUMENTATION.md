@@ -1,6 +1,6 @@
 # Projektdokumentation – WebProjekt creativo (Gruppe 07)
 
-Stand: 02.12.2026, Branch `Beitrage`
+Stand: 09.12.2026, Branch `Beitrage`
 
 Diese Dokumentation beschreibt den aktuellen Stand des Codes. Sie erklärt die verwendete Technik, den Aufbau des Projekts, den Weg einer Anfrage durch die App und den Aufbau der Datenbank. Den größten Teil macht **Abschnitt 5** aus: Dort wird **jedes Script des Projekts einzeln** erklärt, nach Ordnern sortiert.
 
@@ -22,7 +22,7 @@ Zu jeder Erklärung steht der **zugehörige Ausschnitt aus dem echten Code**. Di
    - [5.5 Fehlerbehandlung: `app/exceptions/handler.ts`](#55-fehlerbehandlung-appexceptionshandlerts)
    - [5.6 Controller: `app/controllers/`](#56-controller-appcontrollers)
    - [5.7 Validatoren: `app/validators/`](#57-validatoren-appvalidators)
-   - [5.8 Models: `app/models/`](#58-models-appmodels)
+   - [5.8 Datenbankzugriff ohne Models: Lucid Queries und `app/auth/`](#58-datenbankzugriff-ohne-models-lucid-queries-und-appauth)
    - [5.9 Datenbank-Scripts: `database/`](#59-datenbank-scripts-database)
    - [5.10 Konfiguration der Pakete: `config/`](#510-konfiguration-der-pakete-config)
    - [5.11 Frontend-Script: `resources/js/app.js`](#511-frontend-script-resourcesjsappjs)
@@ -46,7 +46,7 @@ Zu jeder Erklärung steht der **zugehörige Ausschnitt aus dem echten Code**. Di
 | Bereich | Technik | Wofür |
 |---|---|---|
 | Backend-Framework | **AdonisJS 7** (TypeScript, Node.js ≥ 24) | Routing, Controller, Middleware, Konfiguration |
-| Datenbank / ORM | **Lucid** (ORM von AdonisJS) + **SQLite** (`better-sqlite3`) | Tabellen, Migrations, Models |
+| Datenbank | **Lucid** (Datenbank-Paket von AdonisJS) + **SQLite** (`better-sqlite3`) | Tabellen, Migrations, **Lucid Queries** (Query Builder `db`, keine Models) |
 | Templates | **Edge.js** | HTML wird auf dem Server gerendert |
 | Validierung | **VineJS** | Formulareingaben prüfen |
 | Auth | `@adonisjs/auth` (Session-Guard) | Login per Session-Cookie |
@@ -191,17 +191,15 @@ DRIVE_DISK=fs
 ├── eslint.config.js         Linter-Regeln
 ├── bin/                     Startskripte: server.ts, console.ts, test.ts
 ├── app/
-│   ├── controllers/         Controller: Logik hinter den Routen
+│   ├── auth/                Eigener User-Provider für den Login (lädt User per Query)
+│   ├── controllers/         Controller: Logik hinter den Routen, inkl. aller Lucid Queries
 │   ├── exceptions/          Zentrale Fehlerbehandlung (handler.ts)
 │   ├── middleware/          Middleware (auth, guest, …)
-│   ├── models/              Lucid-Models (User, Post, …)
 │   └── validators/          VineJS-Validatoren für Formulare
 ├── config/                  Konfiguration der einzelnen Pakete
 ├── database/
 │   ├── migrations/          Migrations: erzeugen die Tabellen
-│   ├── seeders/             Startdaten
-│   ├── schema.ts            AUTOMATISCH GENERIERT: Spalten aller Tabellen
-│   └── schema_rules.ts      Regeln für die Schema-Generierung (aktuell leer)
+│   └── seeders/             Startdaten
 ├── resources/
 │   ├── css/                 app.css (Basis) + layout.css + auth.css
 │   ├── js/app.js            Alpine.js-Komponenten
@@ -228,7 +226,7 @@ In `package.json` (Feld `imports`) sind Kurzpfade definiert, damit man keine lan
 "imports": {
   "#controllers/*": "./app/controllers/*.js",
   "#exceptions/*": "./app/exceptions/*.js",
-  "#models/*": "./app/models/*.js",
+  "#auth/*": "./app/auth/*.js",
   "#generated/*": "./.adonisjs/server/*.js",
   "#middleware/*": "./app/middleware/*.js",
   "#validators/*": "./app/validators/*.js",
@@ -242,9 +240,8 @@ In `package.json` (Feld `imports`) sind Kurzpfade definiert, damit man keine lan
 Verwendet werden sie so:
 
 ```ts
-import User from '#models/user'               // → app/models/user.ts
+import { DbUserProvider } from '#auth/db_user_provider'   // → app/auth/db_user_provider.ts
 import { signupValidator } from '#validators/user'
-import { UserSchema } from '#database/schema'
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'  // → .adonisjs/server/controllers.ts
 ```
@@ -778,7 +775,7 @@ router.post('posts', [controllers.Posts, 'store']).use(throttle)
 
 #### [`start/validator.ts`](../start/validator.ts)
 
-Globale Einstellung für VineJS: Datumswerte werden nach der Validierung als **Luxon-`DateTime`** statt als JavaScript-`Date` zurückgegeben. Lucid-Models arbeiten mit Luxon, so passen beide zusammen. Der `declare module`-Block sorgt dafür, dass TypeScript den richtigen Typ kennt.
+Globale Einstellung für VineJS: Datumswerte werden nach der Validierung als **Luxon-`DateTime`** statt als JavaScript-`Date` zurückgegeben. Diese Einstellung stammt aus dem Starterkit. Für die Lucid Queries im Projekt spielt sie aktuell keine Rolle, weil kein Validator ein Datum abfragt. Der `declare module`-Block sorgt dafür, dass TypeScript den richtigen Typ kennt.
 
 ```ts
 // start/validator.ts
@@ -842,7 +839,7 @@ export default class ContainerBindingsMiddleware {
 
 #### [`silent_auth_middleware.ts`](../app/middleware/silent_auth_middleware.ts)
 
-Ruft `ctx.auth.check()` auf: Ist jemand eingeloggt, wird der User geladen. Ist niemand eingeloggt, passiert **nichts**, es gibt keine Weiterleitung. So ist `auth.user` auf **jeder** Seite verfügbar, z. B. für den Header auf der Startseite.
+Ruft `ctx.auth.check()` auf: Ist jemand eingeloggt, wird der User geladen (per Query im eigenen User-Provider, siehe [5.8](#58-datenbankzugriff-ohne-models-lucid-queries-und-appauth)). Ist niemand eingeloggt, passiert **nichts**, es gibt keine Weiterleitung. So ist `auth.user` auf **jeder** Seite verfügbar, z. B. für den Header auf der Startseite.
 
 ```ts
 // app/middleware/silent_auth_middleware.ts
@@ -978,6 +975,8 @@ Controller enthalten die Logik hinter den Routen. Jede Methode bekommt den `Http
 async update({ auth, request, response, session }: HttpContext) {
 ```
 
+**Alle Datenbankzugriffe stehen direkt in den Controllern** und laufen über den Lucid Query Builder `db` (`import db from '@adonisjs/lucid/services/db'`). Es gibt **keine Models**. Wie die Queries aufgebaut sind und worauf man dabei achten muss, steht in [5.8](#58-datenbankzugriff-ohne-models-lucid-queries-und-appauth).
+
 **Wichtig:** Jede Datei in diesem Ordner wird automatisch in `#generated/controllers` aufgenommen (siehe 5.13). Eine leere oder fehlerhafte Datei verhindert den Start der App.
 
 #### [`new_account_controller.ts`](../app/controllers/new_account_controller.ts): Registrierung
@@ -990,23 +989,25 @@ async update({ auth, request, response, session }: HttpContext) {
 Ablauf von `store`:
 
 1. `request.validateUsing(signupValidator)` prüft Anzeigename, E-Mail und Passwort (siehe 5.7). Bei Fehlern geht es automatisch zurück zum Formular. Die alten Eingaben bleiben erhalten (außer Passwörtern).
-2. `User.create({ displayName, email, password })` legt den User an. Das Passwort wird dabei automatisch gehasht (`withAuthFinder` im Model).
-3. `auth.use('web').login(user)` loggt den neuen User direkt ein.
+2. `db.table('users').insert({...})` legt den User an. **Das Passwort wird vorher mit `hash.make()` gehasht**, es landet nie im Klartext in der Datenbank. `created_at` setzt die Datenbank selbst (Standardwert aus der Migration), `updated_at` wird mit `db.raw('CURRENT_TIMESTAMP')` gesetzt. SQLite gibt beim Insert die ID der neuen Zeile zurück.
+3. Der neue User wird mit `db.from('users').where('id', userId).firstOrFail()` geladen und mit `auth.use('web').login(user)` direkt eingeloggt. Die Session merkt sich dabei nur die ID.
 
 ```ts
 // app/controllers/new_account_controller.ts
-export default class NewAccountController {
-  async create({ view }: HttpContext) {
-    return view.render('pages/auth/signup')
-  }
+async store({ request, response, auth }: HttpContext) {
+  const { displayName, email, password } = await request.validateUsing(signupValidator)  // 1.
 
-  async store({ request, response, auth }: HttpContext) {
-    const { displayName, email, password } = await request.validateUsing(signupValidator)  // 1.
-    const user = await User.create({ displayName, email, password })                       // 2.
+  const [userId] = await db.table('users').insert({                                     // 2.
+    display_name: displayName,
+    email,
+    password: await hash.make(password),
+    updated_at: db.raw('CURRENT_TIMESTAMP'),
+  })
 
-    await auth.use('web').login(user)                                                      // 3.
-    return response.redirect().toRoute('dashboard')
-  }
+  const user = await db.from('users').where('id', userId).firstOrFail()                  // 3.
+  await auth.use('web').login(user)
+
+  return response.redirect().toRoute('dashboard')
 }
 ```
 
@@ -1023,9 +1024,11 @@ export default class NewAccountController {
 1. `loginValidator` prüft, dass E-Mail und Passwort vorhanden sind.
 2. `limiter.use({ requests: 5, duration: '1 min', blockDuration: '15 mins' })` legt die Regel fest: **5 Fehlversuche pro Minute**, danach **15 Minuten gesperrt**.
 3. Der Schlüssel `login_<IP>_<E-Mail>` bestimmt, wer gezählt wird. Gezählt wird pro Kombination aus IP-Adresse und E-Mail.
-4. `loginLimiter.penalize(key, () => User.verifyCredentials(email, password))` führt die Prüfung aus. **Nur Fehlversuche** zählen, also Fälle, in denen die Funktion einen Fehler wirft. Das Ergebnis ist ein Paar `[error, user]`.
+4. `loginLimiter.penalize(key, () => this.verifyCredentials(email, password))` führt die Prüfung aus. **Nur Fehlversuche** zählen, also Fälle, in denen die Funktion einen Fehler wirft. Das Ergebnis ist ein Paar `[error, user]`.
 5. Ist der Fehler `E_TOO_MANY_REQUESTS`, erscheint die Flash-Meldung „Zu viele Fehlversuche. Bitte warte 15 Minuten.“ Andere Fehler (falsches Passwort) werden weitergeworfen, und AdonisJS zeigt die normale Fehlermeldung am Formular.
 6. Die Zähler stehen in der Tabelle `rate_limits` (weil `LIMITER_STORE=database`).
+
+Weil es zwei Pakete mit einem `errors`-Export gibt, werden sie beim Import umbenannt: `limiterErrors` (Sperre) und `authErrors` (falsche Anmeldedaten).
 
 ```ts
 // app/controllers/session_controller.ts
@@ -1041,11 +1044,11 @@ async store({ request, auth, response, session }: HttpContext) {
   const key = `login_${request.ip()}_${email}`                                   // 3.
 
   const [error, user] = await loginLimiter.penalize(key, () =>                   // 4.
-    User.verifyCredentials(email, password)
+    this.verifyCredentials(email, password)
   )
 
   if (error) {                                                                   // 5.
-    if (error instanceof errors.E_TOO_MANY_REQUESTS) {
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) {
       session.flash('error', 'Zu viele Fehlversuche. Bitte warte 15 Minuten.')
       return response.redirect().back()
     }
@@ -1070,11 +1073,27 @@ stores: {
 },
 ```
 
-`User.verifyCredentials` sucht den User per E-Mail und vergleicht den Passwort-Hash. Es braucht bei unbekannter E-Mail genauso lange wie bei falschem Passwort, damit man über die Antwortzeit nicht herausfinden kann, welche E-Mails registriert sind. Die Methode kommt aus dem Mixin im Model:
+**`verifyCredentials`** ist eine private Hilfsmethode im Controller. Sie sucht den User per Query und vergleicht das eingegebene Passwort mit `hash.verify()` mit dem gespeicherten Hash. Stimmt etwas nicht, wirft sie `E_INVALID_CREDENTIALS`. AdonisJS zeigt dann die Meldung „Invalid user credentials“ am Formular an.
+
+**Schutz vor Timing-Angriffen:** Gibt es die E-Mail nicht, wird trotzdem einmal `hash.make(password)` ausgeführt. Hashen dauert absichtlich lange. Ohne diese Zeile wäre die Antwort bei unbekannter E-Mail viel schneller als bei falschem Passwort, und ein Angreifer könnte an der Antwortzeit erkennen, welche E-Mails registriert sind.
 
 ```ts
-// app/models/user.ts
-export default class User extends compose(UserSchema, withAuthFinder(hash)) {
+// app/controllers/session_controller.ts
+private async verifyCredentials(email: string, password: string) {
+  const user = await db.from('users').where('email', email).first()
+
+  if (!user) {
+    await hash.make(password)          // gleich lange rechnen wie bei falschem Passwort
+    throw new authErrors.E_INVALID_CREDENTIALS('Invalid user credentials')
+  }
+
+  const isValid = await hash.verify(user.password, password)
+  if (!isValid) {
+    throw new authErrors.E_INVALID_CREDENTIALS('Invalid user credentials')
+  }
+
+  return user
+}
 ```
 
 **Logout** ist bewusst ein **POST** (Button im Header in `layouts/app.edge`), damit fremde Seiten niemanden per Link ausloggen können.
@@ -1101,19 +1120,30 @@ async destroy({ auth, response }: HttpContext) {
 
 | Methode | Route | Was passiert |
 |---|---|---|
-| `show` | `GET /profile` | rendert `pages/profile/show` mit dem eingeloggten User |
+| `show` | `GET /profile` | rendert `pages/profile/show` mit dem eingeloggten User und seinen Initialen |
 | `edit` | `GET /profile/edit` | rendert `pages/profile/edit` (drei Formulare: Foto, Daten, Passwort) |
 | `update` | `POST /profile` | ändert Anzeigename, Bio und E-Mail |
 | `updatePassword` | `POST /profile/password` | ändert das Passwort |
 | `updateAvatar` | `POST /profile/avatar` | lädt ein neues Profilbild hoch |
 
-`show` und `edit` holen nur den eingeloggten User und rendern die View:
+`auth.getUserOrFail()` liefert den eingeloggten User als einfaches Objekt mit den Spalten der Tabelle `users` in **snake_case** (`user.display_name`, `user.avatar_url`). Das Passwort ist absichtlich nicht enthalten (siehe 5.8).
+
+`show` und `edit` holen nur den eingeloggten User und rendern die View. Für den Ersatz-Avatar berechnet `show` zusätzlich die Initialen mit der Hilfsfunktion `getInitials` oben in der Datei: Anfangsbuchstaben der ersten beiden Wörter von `display_name` („Ada Lovelace“ → „AL“), bei nur einem Wort die ersten zwei Buchstaben („Ada“ → „AD“). Fehlt der Name, wird der Teil vor dem `@` der E-Mail verwendet.
 
 ```ts
 // app/controllers/profile_controller.ts
+function getInitials(user: AuthUser) {
+  const [first, last] = user.display_name ? user.display_name.split(' ') : user.email.split('@')
+  if (first && last) {
+    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
+  }
+  return `${first.slice(0, 2)}`.toUpperCase()
+}
+
+// …
 async show({ auth, view }: HttpContext) {
   const user = auth.getUserOrFail()
-  return view.render('pages/profile/show', { user })
+  return view.render('pages/profile/show', { user, initials: getInitials(user) })
 }
 
 async edit({ auth, view }: HttpContext) {
@@ -1123,7 +1153,7 @@ async edit({ auth, view }: HttpContext) {
 
 Details:
 
-- **`update`:** Der Validator bekommt `meta: { userId: user.id }`. Damit gilt die eigene E-Mail nicht als „schon vergeben“. Mit `user.merge({...})` werden **nur** `displayName`, `bio` und `email` übernommen, nie andere Felder aus dem Request. Eine leere Bio wird als `null` gespeichert.
+- **`update`:** Der Validator bekommt `meta: { userId: user.id }`. Damit gilt die eigene E-Mail nicht als „schon vergeben“. Die Query `db.from('users').where('id', user.id).update({...})` ändert **nur** `display_name`, `bio` und `email`, nie andere Felder aus dem Request. Eine leere Bio wird als `null` gespeichert. **Das `where('id', …)` ist Pflicht**: Ohne es würde die Query **alle** User ändern.
 
 ```ts
 // app/controllers/profile_controller.ts
@@ -1134,19 +1164,22 @@ async update({ auth, request, response, session }: HttpContext) {
     meta: { userId: user.id },
   })
 
-  user.merge({
-    displayName: data.displayName,
-    bio: data.bio ?? null,
-    email: data.email,
-  })
-  await user.save()
+  await db
+    .from('users')
+    .where('id', user.id)
+    .update({
+      display_name: data.displayName,
+      bio: data.bio ?? null,
+      email: data.email,
+      updated_at: db.raw('CURRENT_TIMESTAMP'),
+    })
 
   session.flash('success', 'Profil gespeichert.')
   return response.redirect().toRoute('profile.show')
 }
 ```
 
-- **`updatePassword`:** Zuerst prüft `hash.verify(user.password, currentPassword)`, ob das aktuelle Passwort stimmt. Wenn nicht, wird mit `session.flashErrors({ currentPassword: ... })` ein Fehler direkt am Feld angezeigt. Das neue Passwort wird beim `save()` automatisch gehasht.
+- **`updatePassword`:** Der Passwort-Hash steht nicht in `auth.user`, deshalb wird er mit einer eigenen Query geladen. Dann prüft `hash.verify(row.password, currentPassword)`, ob das aktuelle Passwort stimmt. Wenn nicht, wird mit `session.flashErrors({ currentPassword: ... })` ein Fehler direkt am Feld angezeigt. **Das neue Passwort wird mit `hash.make()` gehasht**, bevor es gespeichert wird.
 
 ```ts
 // app/controllers/profile_controller.ts
@@ -1154,14 +1187,21 @@ async updatePassword({ auth, request, response, session }: HttpContext) {
   const user = auth.getUserOrFail()
   const { currentPassword, password } = await request.validateUsing(changePasswordValidator)
 
-  const isValid = await hash.verify(user.password, currentPassword)
+  const row = await db.from('users').select('password').where('id', user.id).firstOrFail()
+
+  const isValid = await hash.verify(row.password, currentPassword)
   if (!isValid) {
     session.flashErrors({ currentPassword: 'Das aktuelle Passwort ist falsch.' })
     return response.redirect().back()
   }
 
-  user.password = password      // wird beim save() automatisch gehasht
-  await user.save()
+  await db
+    .from('users')
+    .where('id', user.id)
+    .update({
+      password: await hash.make(password),   // nie im Klartext speichern!
+      updated_at: db.raw('CURRENT_TIMESTAMP'),
+    })
 
   session.flash('success', 'Passwort geändert.')
   return response.redirect().toRoute('profile.show')
@@ -1182,12 +1222,17 @@ async updateAvatar({ auth, request, response, session }: HttpContext) {
   const key = `avatars/${randomUUID()}.${avatar.extname}`       // 1.
   await avatar.moveToDisk(key)
 
-  if (user.avatarUrl) {                                         // 2.
-    await drive.use().delete(user.avatarUrl)
+  if (user.avatar_url) {                                        // 2.
+    await drive.use().delete(user.avatar_url)
   }
 
-  user.avatarUrl = key                                          // 3.
-  await user.save()
+  await db                                                      // 3.
+    .from('users')
+    .where('id', user.id)
+    .update({
+      avatar_url: key,
+      updated_at: db.raw('CURRENT_TIMESTAMP'),
+    })
 
   session.flash('success', 'Profilfoto aktualisiert.')
   return response.redirect().back()
@@ -1196,20 +1241,20 @@ async updateAvatar({ auth, request, response, session }: HttpContext) {
 
 ```edge
 {{-- resources/views/pages/profile/show.edge --}}
-<img src="/uploads/{{ user.avatarUrl }}" alt="Profilbild von {{ user.displayName }}" …>
+<img src="/uploads/{{ user.avatar_url }}" alt="Profilbild von {{ user.display_name }}" …>
 ```
 
 #### [`posts_controller.ts`](../app/controllers/posts_controller.ts): Beiträge
 
 | Methode | Route | Was passiert |
 |---|---|---|
-| `create` | `GET /posts/create` | lädt alle Kategorien alphabetisch (`Category.query().orderBy('name', 'asc')`) und rendert `pages/posts/create` |
+| `create` | `GET /posts/create` | lädt alle Kategorien alphabetisch (`db.from('categories')…orderBy('name', 'asc')`) und rendert `pages/posts/create` |
 | `store` | `POST /posts` | prüft die Eingaben, speichert Bilder und Beitrag, leitet zum Profil weiter |
 
 ```ts
 // app/controllers/posts_controller.ts
 async create({ view }: HttpContext) {
-  const categories = await Category.query().orderBy('name', 'asc')
+  const categories = await db.from('categories').select('id', 'name').orderBy('name', 'asc')
 
   return view.render('pages/posts/create', { categories })
 }
@@ -1229,36 +1274,45 @@ async store({ auth, request, response, session }: HttpContext) {
   // …
 ```
 
-3. **Bilder speichern:** Jede Datei bekommt einen zufälligen Namen (`posts/<uuid>.<endung>`) und wird mit `moveToDisk` nach `storage/posts/` verschoben. Erreichbar ist sie danach unter `/uploads/posts/<uuid>.<endung>`. Als `fileType` wird der MIME-Typ gespeichert, z. B. `image/png`. Alle gespeicherten Dateien werden in `savedFiles` gemerkt.
+3. **Bilder speichern:** Jede Datei bekommt einen zufälligen Namen (`posts/<uuid>.<endung>`) und wird mit `moveToDisk` nach `storage/posts/` verschoben. Erreichbar ist sie danach unter `/uploads/posts/<uuid>.<endung>`. Als `file_type` wird der MIME-Typ gespeichert, z. B. `image/png`. Alle gespeicherten Dateien werden in `savedFiles` gemerkt. Die Feldnamen entsprechen schon den Spalten von `post_medias`, so kann man sie später direkt einfügen.
 
 ```ts
 // app/controllers/posts_controller.ts
-const savedFiles: { fileUrl: string; fileType: string }[] = []
+const savedFiles: { file_url: string; file_type: string }[] = []
 
 try {
   for (const file of media) {
     const key = `posts/${randomUUID()}.${file.extname}`
     await file.moveToDisk(key)
-    savedFiles.push({ fileUrl: key, fileType: `${file.type}/${file.subtype}` }) // z. B. "image/png"
+    savedFiles.push({ file_url: key, file_type: `${file.type}/${file.subtype}` }) // z. B. "image/png"
   }
   // …
 ```
 
 4. **Datenbank in einer Transaktion:**
-   - `user.useTransaction(trx)` hängt den User an die Transaktion.
-   - Zeile in `posts` über `user.related('posts').create(...)` anlegen. Die `userId` wird dabei automatisch gesetzt.
-   - Kategorien über `post.related('categories').attach(categoryIds)` in `post_categories` eintragen.
-   - Für jedes Bild eine Zeile in `post_medias` anlegen (`createMany(savedFiles)`).
+   - Zeile in `posts` mit `trx.table('posts').insert({...})` anlegen. `user_id` kommt aus der Session. SQLite gibt die neue ID zurück (`postId`).
+   - Für jede Kategorie eine Zeile in `post_categories` eintragen (`multiInsert`).
+   - Für jedes Bild eine Zeile in `post_medias` eintragen (`multiInsert`).
 
 ```ts
 // app/controllers/posts_controller.ts
   await db.transaction(async (trx) => {
-    user.useTransaction(trx)
+    const [postId] = await trx.table('posts').insert({
+      user_id: user.id,
+      title,
+      caption: caption ?? null,
+      updated_at: db.raw('CURRENT_TIMESTAMP'),
+    })
 
-    const post = await user.related('posts').create({ title, caption: caption ?? null })
+    await trx
+      .table('post_categories')
+      .multiInsert(
+        categoryIds.map((categoryId) => ({ post_id: postId, category_id: categoryId }))
+      )
 
-    await post.related('categories').attach(categoryIds)
-    await post.related('media').createMany(savedFiles)
+    await trx
+      .table('post_medias')
+      .multiInsert(savedFiles.map((file) => ({ post_id: postId, ...file })))
   })
 ```
 
@@ -1274,23 +1328,14 @@ return response.redirect().toRoute('profile.show')
 
 **Warum eine Transaktion?** Ein Beitrag verteilt sich auf **drei Tabellen**. Ohne Transaktion könnte z. B. der Post angelegt werden, das Eintragen der Kategorien aber fehlschlagen. Dann gäbe es einen halben Beitrag. Mit `db.transaction(async (trx) => {...})` werden bei Erfolg **alle** Änderungen gespeichert (Commit), bei einem Fehler **alle** verworfen (Rollback).
 
+**Warum `trx` statt `db`?** Innerhalb der Transaktion müssen **alle** Queries über `trx` laufen. Schreibt man dort aus Versehen `db.table('posts')`, läuft diese Query **außerhalb** der Transaktion und wird bei einem Rollback nicht rückgängig gemacht. Das würde nicht einmal als Fehler auffallen. Nur `db.raw('CURRENT_TIMESTAMP')` ist unproblematisch, weil das keine eigene Query ist, sondern nur ein SQL-Ausdruck innerhalb der `trx`-Query.
+
 ```ts
 // app/controllers/posts_controller.ts
 await db.transaction(async (trx) => {
-  // alles hier drin: entweder komplett gespeichert oder komplett verworfen
+  // RICHTIG: trx.table(...)  → läuft in der Transaktion
+  // FALSCH:  db.table(...)   → läuft außerhalb, kein Rollback
 })
-```
-
-**Warum `user.useTransaction(trx)`?** Der `user` wurde **vor** der Transaktion aus der Session geladen und weiß nichts von ihr. Fehlt die Zeile, wird der Post **außerhalb** der Transaktion gespeichert und bei einem Rollback nicht entfernt. Das würde nicht einmal als Fehler auffallen. Der neue `post` erbt die Transaktion automatisch, deshalb laufen auch `attach` und `createMany` darin.
-
-```ts
-// app/controllers/posts_controller.ts
-// WICHTIG: ohne useTransaction würde der Post außerhalb der Transaktion gespeichert
-user.useTransaction(trx)
-
-// Der Post kennt die Transaktion, deshalb laufen auch diese Abfragen darin
-await post.related('categories').attach(categoryIds)
-await post.related('media').createMany(savedFiles)
 ```
 
 **Aufräumen bei Fehlern:** Dateien auf der Festplatte gehören nicht zur Datenbank-Transaktion. Deshalb löscht der `catch`-Block alle schon gespeicherten Bilder wieder und wirft den Fehler dann weiter (`throw error`), damit AdonisJS die Fehlerseite zeigt und der Fehler im Log landet. `Promise.allSettled` statt `Promise.all`: Schlägt das Löschen einer Datei fehl, werden die anderen trotzdem gelöscht, und der ursprüngliche Fehler bleibt erhalten.
@@ -1298,7 +1343,7 @@ await post.related('media').createMany(savedFiles)
 ```ts
 // app/controllers/posts_controller.ts
 } catch (error) {
-  await Promise.allSettled(savedFiles.map((file) => drive.use().delete(file.fileUrl)))
+  await Promise.allSettled(savedFiles.map((file) => drive.use().delete(file.file_url)))
   throw error
 }
 ```
@@ -1514,235 +1559,163 @@ multipart: {
 
 ---
 
-### 5.8 Models: `app/models/`
+### 5.8 Datenbankzugriff ohne Models: Lucid Queries und `app/auth/`
 
-Models sind Klassen, über die man mit einer Tabelle arbeitet (`User.find(1)`, `post.save()`, …). Jedes Model **erbt seine Spalten** von einer Klasse in `database/schema.ts` (z. B. `PostSchema`) und ergänzt nur noch **Beziehungen** und eigene Methoden. Spalten werden nie im Model geändert, sondern in einer Migration (siehe 5.9).
-
-```ts
-// app/models/post.ts
-import { PostSchema } from '#database/schema'
-
-export default class Post extends PostSchema {
-  // nur Beziehungen, keine Spalten
-}
-```
-
-Für die Verbindungstabellen `likes`, `follows` und `post_categories` gibt es **kein eigenes Model**. Sie werden über `manyToMany`-Beziehungen angesprochen (`pivotTable`).
+Das Projekt verwendet **keine Lucid-Models**. Alle Lese- und Schreibzugriffe stehen direkt in den **Controllern** und laufen über den **Query Builder** von Lucid:
 
 ```ts
-// app/models/post.ts
-@manyToMany(() => Category, {
-  pivotTable: 'post_categories',
-})
-declare categories: ManyToMany<typeof Category>
+import db from '@adonisjs/lucid/services/db'
 ```
 
-#### [`user.ts`](../app/models/user.ts)
+Der Query Builder baut aus JavaScript-Methoden eine SQL-Abfrage. Die Ergebnisse sind **einfache Objekte** mit den Spalten der Tabelle, keine Model-Instanzen.
 
-- `compose(UserSchema, withAuthFinder(hash))`: Das Mixin `withAuthFinder` hasht das Passwort beim Speichern automatisch (scrypt) und stellt `User.verifyCredentials(email, password)` bereit.
-- Beziehung `posts` (hasMany → `Post`).
+#### Die wichtigsten Bausteine
 
-```ts
-// app/models/user.ts
-export default class User extends compose(UserSchema, withAuthFinder(hash)) {
-  @hasMany(() => Post)
-  declare posts: HasMany<typeof Post>
-  // …
-}
-```
-
-- Getter `initials`: Anfangsbuchstaben der ersten beiden Wörter von `displayName` („Ada Lovelace“ → „AL“). Bei nur einem Wort die ersten zwei Buchstaben („Ada“ → „AD“). Fehlt der Name, wird der Teil vor dem `@` der E-Mail verwendet. Wird z. B. auf der Profilseite angezeigt, wenn es kein Profilbild gibt.
-
-```ts
-// app/models/user.ts
-get initials() {
-  const [first, last] = this.displayName ? this.displayName.split(' ') : this.email.split('@')
-  if (first && last) {
-    return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase()
-  }
-  return `${first.slice(0, 2)}`.toUpperCase()
-}
-```
-
-```edge
-{{-- resources/views/pages/profile/show.edge --}}
-@if(user.avatarUrl)
-  <img src="/uploads/{{ user.avatarUrl }}" …>
-@else
-  <div aria-hidden="true" …>
-    {{ user.initials }}
-  </div>
-@end
-```
-
-> **Stand 02.12.2026:** Im `User`-Model ist nur die Beziehung **`posts`** vorhanden. `comments`, `notifications`, `likedPosts` (über `likes`), `following` und `followers` (über `follows`) fehlen noch. Sie wurden im Commit `a209b9f` entfernt und müssen für Likes, Kommentare, Folgen und Benachrichtigungen wieder ergänzt werden.
-
-#### [`post.ts`](../app/models/post.ts)
-
-| Beziehung | Typ | Bedeutung |
+| Code | SQL | Wofür |
 |---|---|---|
-| `user` | belongsTo → `User` | Autor des Beitrags |
-| `media` | hasMany → `PostMedia` | Bilder des Beitrags |
-| `comments` | hasMany → `Comment` | Kommentare |
-| `categories` | manyToMany → `Category` über `post_categories` | Kategorien |
-| `likedBy` | manyToMany → `User` über `likes` | Nutzer, die den Beitrag geliked haben |
+| `db.from('users')` | `SELECT … FROM users` | Abfrage starten (auch für `update` und `delete`) |
+| `.select('id', 'name')` | `SELECT id, name` | nur bestimmte Spalten laden |
+| `.where('id', 5)` | `WHERE id = 5` | filtern |
+| `.whereNot('id', 5)` / `.whereIn('id', [1, 2])` | `WHERE id != 5` / `WHERE id IN (1, 2)` | weitere Filter |
+| `.orderBy('name', 'asc')` | `ORDER BY name ASC` | sortieren |
+| `.first()` | `LIMIT 1` | eine Zeile oder `null` |
+| `.firstOrFail()` | `LIMIT 1` | eine Zeile, sonst Fehler (404) |
+| `.update({...})` | `UPDATE … SET …` | Zeilen ändern (immer mit `where`!) |
+| `.delete()` | `DELETE FROM …` | Zeilen löschen (immer mit `where`!) |
+| `db.table('users').insert({...})` | `INSERT INTO users …` | eine Zeile einfügen, gibt bei SQLite `[neueId]` zurück |
+| `db.table('x').multiInsert([...])` | `INSERT INTO x … VALUES (…), (…)` | mehrere Zeilen auf einmal |
+| `db.transaction(async (trx) => {...})` | `BEGIN … COMMIT/ROLLBACK` | mehrere Queries: alle oder keine |
+| `db.raw('CURRENT_TIMESTAMP')` | `CURRENT_TIMESTAMP` | SQL-Ausdruck als Wert, z. B. für Zeitstempel |
 
-```ts
-// app/models/post.ts
-export default class Post extends PostSchema {
-  @belongsTo(() => User)
-  declare user: BelongsTo<typeof User>
+Im Dev-Modus steht jede ausgeführte SQL-Abfrage formatiert im Terminal (`debug: app.inDev` in `config/database.ts`). So sieht man genau, was der Query Builder erzeugt.
 
-  @hasMany(() => PostMedia)
-  declare media: HasMany<typeof PostMedia>
+#### Was man selbst erledigen muss
 
-  @hasMany(() => Comment)
-  declare comments: HasMany<typeof Comment>
+Ein Model hat einige Dinge automatisch gemacht. Ohne Model steht das jetzt selbst im Controller:
 
-  @manyToMany(() => Category, {
-    pivotTable: 'post_categories',
-  })
-  declare categories: ManyToMany<typeof Category>
-
-  @manyToMany(() => User, {
-    pivotTable: 'likes',
-  })
-  declare likedBy: ManyToMany<typeof User>
-}
-```
-
-#### [`post_media.ts`](../app/models/post_media.ts)
-
-Ein Bild eines Beitrags (Tabelle `post_medias`). Beziehung `post` (belongsTo).
-
-```ts
-// app/models/post_media.ts
-export default class PostMedia extends PostMediaSchema {
-  @belongsTo(() => Post)
-  declare post: BelongsTo<typeof Post>
-}
-```
-
-#### [`category.ts`](../app/models/category.ts)
-
-Eine Kategorie. Beziehung `posts` (manyToMany über `post_categories`).
-
-```ts
-// app/models/category.ts
-export default class Category extends CategorySchema {
-  @manyToMany(() => Post, {
-    pivotTable: 'post_categories',
-  })
-  declare posts: ManyToMany<typeof Post>
-}
-```
-
-#### [`comment.ts`](../app/models/comment.ts)
-
-Ein Kommentar. Beziehungen `user` (Verfasser) und `post` (belongsTo).
-
-```ts
-// app/models/comment.ts
-export default class Comment extends CommentSchema {
-  @belongsTo(() => User)
-  declare user: BelongsTo<typeof User>
-
-  @belongsTo(() => Post)
-  declare post: BelongsTo<typeof Post>
-}
-```
-
-#### [`notification.ts`](../app/models/notification.ts)
-
-Eine Benachrichtigung.
-
-| Beziehung | Bedeutung |
+| Thema | So wird es gemacht |
 |---|---|
-| `user` | Empfänger (`user_id`) |
-| `actor` | Wer die Aktion ausgelöst hat. Fremdschlüssel ausdrücklich `actorId`, weil der Name nicht dem Standard `<beziehung>Id` folgt. |
-| `post` | optional: betroffener Beitrag |
-| `comment` | optional: betroffener Kommentar |
+| **Passwort hashen** | Vor jedem `insert`/`update` selbst `await hash.make(password)` aufrufen. **Sonst steht das Passwort im Klartext in der Datenbank.** Prüfen mit `hash.verify(hash, eingabe)`. |
+| **Zeitstempel** | `created_at` hat bei `users`, `posts` usw. einen Standardwert in der Migration und muss beim Einfügen nicht gesetzt werden. `updated_at` wird mit `db.raw('CURRENT_TIMESTAMP')` gesetzt. Bei `categories` gibt es keinen Standardwert, dort setzt der Seeder beide Spalten. Die Zeiten sind in **UTC** gespeichert. |
+| **Spaltennamen** | Immer wie in der Datenbank in **snake_case**: `display_name`, `user_id`, `avatar_url`. Das gilt für Queries **und** für die Views (`{{ user.display_name }}`). Nur die Formularfelder und Validatoren verwenden camelCase (`displayName`). |
+| **Beziehungen** | Statt `post.related('categories')` oder `preload` schreibt man einen `join` oder eine zweite Query mit `whereIn` (Beispiele unten). |
+| **Verbindungstabellen** | `post_categories`, `likes` und `follows` werden direkt mit `insert`/`delete` beschrieben. |
+| **Berechnete Werte** | Was früher ein Getter im Model war (z. B. die Initialen), steht als kleine Funktion im Controller und wird der View übergeben. |
+| **`where` bei `update`/`delete`** | Pflicht! `db.from('users').update({...})` ohne `where` ändert **alle** Zeilen der Tabelle. |
+
+#### [`app/auth/db_user_provider.ts`](../app/auth/db_user_provider.ts): Login ohne User-Model
+
+Der Session-Guard von AdonisJS braucht einen **User-Provider**: Er speichert beim Login nur die **ID** des Users in der Session und fragt bei jeder weiteren Anfrage den Provider nach dem passenden User. Der mitgelieferte Provider (`sessionUserProvider`) funktioniert nur mit einem Model. Deshalb gibt es einen **eigenen Provider**, der den User per Query lädt.
+
+Er braucht zwei Methoden:
+
+- **`createUserForGuard(user)`**: verpackt den User so, dass der Guard an die ID kommt (`getId`) und an das ursprüngliche Objekt (`getOriginal`). Wird beim Login aufgerufen.
+- **`findById(id)`**: lädt den User mit der ID aus der Session. Wird bei jeder Anfrage von `auth.check()` bzw. `auth.authenticate()` aufgerufen. Gibt `null` zurück, wenn es den User nicht mehr gibt.
+
+Der Typ **`AuthUser`** beschreibt, wie `auth.user` und `auth.getUserOrFail()` aussehen. **Das Passwort ist absichtlich nicht dabei**: `findById` lädt nur die Spalten aus `AUTH_USER_COLUMNS`. So kann der Hash nie versehentlich in einer View landen. Wo das Passwort gebraucht wird (Login, Passwort ändern), lädt der Controller es mit einer eigenen Query.
 
 ```ts
-// app/models/notification.ts
-export default class Notification extends NotificationSchema {
-  @belongsTo(() => User)
-  declare user: BelongsTo<typeof User>
+// app/auth/db_user_provider.ts
+export type AuthUser = {
+  id: number
+  email: string
+  display_name: string
+  avatar_url: string | null
+  bio: string | null
+  created_at: string
+  updated_at: string | null
+}
 
-  @belongsTo(() => User, {
-    foreignKey: 'actorId',
-  })
-  declare actor: BelongsTo<typeof User>
+const AUTH_USER_COLUMNS = ['id', 'email', 'display_name', 'avatar_url', 'bio', 'created_at', 'updated_at']
 
-  @belongsTo(() => Post)
-  declare post: BelongsTo<typeof Post>
+export class DbUserProvider implements SessionUserProviderContract<AuthUser> {
+  /** Nur für TypeScript: sagt AdonisJS, welchen Typ auth.user hat */
+  declare [symbols.PROVIDER_REAL_USER]: AuthUser
 
-  @belongsTo(() => Comment)
-  declare comment: BelongsTo<typeof Comment>
+  async createUserForGuard(user: AuthUser): Promise<SessionGuardUser<AuthUser>> {
+    return {
+      getId: () => user.id,
+      getOriginal: () => user,
+    }
+  }
+
+  async findById(identifier: string | number | bigint) {
+    const user = await db
+      .from('users')
+      .select(AUTH_USER_COLUMNS)
+      .where('id', Number(identifier))
+      .first()
+
+    if (!user) {
+      return null
+    }
+
+    return this.createUserForGuard(user)
+  }
 }
 ```
 
-#### Beispiele
+Eingetragen wird der Provider in [`config/auth.ts`](../config/auth.ts) (siehe 5.10). Die Prüfung von E-Mail und Passwort beim Login macht **nicht** der Provider, sondern der `SessionController` (siehe 5.6, `verifyCredentials`).
 
-So würde man die Models später verwenden (dieser Code steht noch nicht im Projekt):
+#### Beispiele für die nächsten Funktionen
+
+So kann man die noch fehlenden Funktionen mit Queries umsetzen (dieser Code steht noch nicht im Projekt):
 
 ```ts
-// Beitrag mit Autor, Bildern, Kategorien und Anzahl Likes/Kommentare laden (z. B. für einen Feed)
-const posts = await Post.query()
-  .preload('user')
-  .preload('media')
-  .preload('categories')
-  .withCount('likedBy')
-  .withCount('comments')
-  .orderBy('created_at', 'desc')
-// Zugriff: post.$extras.likedBy_count, post.$extras.comments_count
+// Feed: neueste Beiträge mit dem Namen des Autors (join statt Beziehung)
+const posts = await db
+  .from('posts')
+  .join('users', 'users.id', 'posts.user_id')
+  .select('posts.id', 'posts.title', 'posts.created_at', 'users.display_name')
+  .orderBy('posts.created_at', 'desc')
+  .limit(20)
 
-// Kommentieren und Benachrichtigung anlegen
-const comment = await post.related('comments').create({ userId: user.id, content: 'Tolles Bild!' })
-await Notification.create({
-  userId: post.userId, actorId: user.id, type: 'comment', postId: post.id, commentId: comment.id,
-})
+// Bilder zu diesen Beiträgen: zweite Query mit whereIn (statt preload)
+const media = await db.from('post_medias').whereIn('post_id', posts.map((post) => post.id))
 
-// Erst nach dem Wiederherstellen der Beziehungen im User-Model möglich:
-await user.related('likedPosts').attach([post.id])
-await user.related('following').attach([otherUser.id])
+// Kommentar schreiben (created_at setzt die Datenbank)
+await db.table('comments').insert({ post_id: postId, user_id: user.id, content: 'Tolles Bild!' })
+
+// Like setzen und wieder entfernen
+await db.table('likes').insert({ user_id: user.id, post_id: postId })
+await db.from('likes').where({ user_id: user.id, post_id: postId }).delete()
+
+// Anzahl Likes eines Beitrags
+const result = await db.from('likes').where('post_id', postId).count('* as total').first()
+const likeCount = Number(result.total)
+
+// Einem anderen User folgen
+await db.table('follows').insert({ follower_id: user.id, followed_id: otherUserId })
 ```
 
 ---
 
 ### 5.9 Datenbank-Scripts: `database/`
 
-Die Datenbank wird in **drei Schichten** beschrieben:
+Die Datenbank wird in **zwei Schritten** verwendet:
 
 ```
 database/migrations/*.ts   ──node ace migration:run──►   Tabellen in tmp/db.sqlite3
-                                                                │
-                                                                ▼ (wird automatisch ausgelesen)
-                                                        database/schema.ts
-                                                     (UserSchema, PostSchema, …)
-                                                                │
-                                                                ▼ extends
-                                                        app/models/*.ts
+                                                                ▲
+                                                                │ Lucid Queries (db.from / db.table)
+                                                        app/controllers/*.ts
+                                                        app/auth/db_user_provider.ts
 ```
 
-Am Beispiel `posts` sieht man alle drei Schichten:
+Am Beispiel `posts`:
 
 ```ts
-// 1. database/migrations/1794570480731_create_posts_table.ts
+// 1. database/migrations/1794570480731_create_posts_table.ts – Tabelle anlegen
 table.string('title').notNullable()
 
-// 2. database/schema.ts (generiert)
-export class PostSchema extends BaseModel {
-  @column()
-  declare title: string
-  // …
-}
-
-// 3. app/models/post.ts
-export default class Post extends PostSchema { /* Beziehungen */ }
+// 2. app/controllers/posts_controller.ts – per Query beschreiben
+await trx.table('posts').insert({ user_id: user.id, title, … })
 ```
 
+**Keine Schema-Generierung:** Lucid kann nach jeder Migration automatisch eine Datei `database/schema.ts` mit Model-Klassen für alle Tabellen erzeugen. Weil das Projekt ohne Models arbeitet, ist das in `config/database.ts` ausgeschaltet (`schemaGeneration: { enabled: false }`, siehe 5.10). Die Dateien `database/schema.ts` und `database/schema_rules.ts` gibt es deshalb nicht mehr.
+
 #### Migrations: [`database/migrations/`](../database/migrations/)
+
 
 Jede Migration ist eine Klasse mit `tableName`, `up()` (Tabelle anlegen) und `down()` (Tabelle löschen, für `migration:rollback`). Sie laufen in der Reihenfolge des **Zeitstempels im Dateinamen**. Das ist wichtig für Fremdschlüssel: `posts` muss vor `post_medias` angelegt werden.
 
@@ -1789,66 +1762,20 @@ node ace make:migration add_location_to_posts   # neue Migration statt alte änd
 node ace migration:run
 ```
 
-#### [`database/schema.ts`](../database/schema.ts)
-
-Wird nach jeder Migration **automatisch neu erzeugt**. Pro Tabelle gibt es eine Klasse mit allen Spalten als TypeScript-Properties in camelCase (`display_name` → `displayName`). **Nie von Hand bearbeiten**, Änderungen werden beim nächsten Lauf überschrieben. `rate_limits` taucht dort auch auf, hat aber kein Model.
-
-```ts
-// database/schema.ts (Auszug)
-/**
- * This file is automatically generated
- * DO NOT EDIT manually
- * Run "node ace migration:run" command to re-generate this file
- */
-
-export class UserSchema extends BaseModel {
-  // …
-  @column()
-  declare displayName: string          // Spalte display_name
-  @column({ serializeAs: null })
-  declare password: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
-export class RateLimitSchema extends BaseModel {   // existiert, wird aber von keinem Model genutzt
-  // …
-}
-```
-
-Eingeschaltet ist die Generierung in `config/database.ts`:
-
-```ts
-// config/database.ts (Auszug)
-schemaGeneration: {
-  enabled: true,
-  rulesPaths: ['./database/schema_rules.js'],
-},
-```
-
-#### [`database/schema_rules.ts`](../database/schema_rules.ts)
-
-Hier könnte man festlegen, wie bestimmte Spalten in `schema.ts` übersetzt werden (z. B. ein anderer TypeScript-Typ für eine Spalte). Aktuell leer, es gelten die Standardregeln.
-
-```ts
-// database/schema_rules.ts
-import { type SchemaRules } from '@adonisjs/lucid/types/schema_generator'
-
-export default {} satisfies SchemaRules
-```
-
 #### Seeder: [`database/seeders/category_seeder.ts`](../database/seeders/category_seeder.ts)
 
-Legt die Startkategorien **Fotografie**, **Illustration** und **Design** an (`Category.createMany`). Ausführen mit `node ace db:seed`. Zweimal ausführen führt zu einem Fehler, weil `categories.name` eindeutig sein muss. Zum Zurücksetzen `node ace migration:fresh --seed` verwenden.
+Legt die Startkategorien **Fotografie**, **Illustration** und **Design** mit einem einzigen `multiInsert` an. Die Tabelle `categories` hat keinen Standardwert für die Zeitstempel, deshalb setzt der Seeder `created_at` und `updated_at` selbst. Ausführen mit `node ace db:seed`. Zweimal ausführen führt zu einem Fehler, weil `categories.name` eindeutig sein muss. Zum Zurücksetzen `node ace migration:fresh --seed` verwenden.
 
 ```ts
 // database/seeders/category_seeder.ts
 export default class CategorySeeder extends BaseSeeder {
   async run() {
-    await Category.createMany([
-      { name: 'Fotografie' },
-      { name: 'Illustration' },
-      { name: 'Design' },
+    const now = db.raw('CURRENT_TIMESTAMP')
+
+    await db.table('categories').multiInsert([
+      { name: 'Fotografie', created_at: now, updated_at: now },
+      { name: 'Illustration', created_at: now, updated_at: now },
+      { name: 'Design', created_at: now, updated_at: now },
     ])
   }
 }
@@ -1868,9 +1795,9 @@ Jede Datei konfiguriert ein Paket. Sie werden beim Start von den Providern geles
 | Datei | Inhalt |
 |---|---|
 | [app.ts](../config/app.ts) | `APP_KEY`, HTTP-Einstellungen: Request-IDs, Method Spoofing (`_method` in Formularen für PUT/DELETE), Cookie-Standards |
-| [auth.ts](../config/auth.ts) | Guard `web` (Session), lädt User über `#models/user` |
+| [auth.ts](../config/auth.ts) | Guard `web` (Session), lädt den User über den eigenen `DbUserProvider` per Query |
 | [bodyparser.ts](../config/bodyparser.ts) | Verarbeitung von Formularen, JSON und Datei-Uploads. `multipart.autoProcess: true` (Dateien werden automatisch in einen temporären Ordner geschrieben), `multipart.limit: '20mb'` |
-| [database.ts](../config/database.ts) | Verbindung `sqlite`, Datei `tmp/db.sqlite3`. Im Dev-Modus werden alle SQL-Abfragen formatiert ins Terminal geschrieben (`debug: app.inDev`). Vorlagen für PostgreSQL, MySQL usw. sind auskommentiert enthalten. |
+| [database.ts](../config/database.ts) | Verbindung `sqlite`, Datei `tmp/db.sqlite3`. Schema-Generierung ausgeschaltet (keine Models). Im Dev-Modus werden alle SQL-Abfragen formatiert ins Terminal geschrieben (`debug: app.inDev`). Vorlagen für PostgreSQL, MySQL usw. sind auskommentiert enthalten. |
 | [drive.ts](../config/drive.ts) | Datei-Speicher `fs`: Dateien liegen in `storage/` und werden unter **`/uploads`** öffentlich ausgeliefert (`serveFiles: true`, `routeBasePath: '/uploads'`). Ein Pfad `posts/abc.png` ist also unter `/uploads/posts/abc.png` erreichbar. |
 | [encryption.ts](../config/encryption.ts) | Verschlüsselung mit `APP_KEY` |
 | [hash.ts](../config/hash.ts) | Passwort-Hashing mit **scrypt** |
@@ -1904,7 +1831,7 @@ export const http = defineConfig({
 })
 ```
 
-**`auth.ts`**: ein Guard `web`, der den User aus der Session über das `User`-Model lädt.
+**`auth.ts`**: ein Guard `web`, der den User aus der Session über den eigenen `DbUserProvider` lädt (siehe 5.8). Statt `sessionUserProvider({ model: ... })` wird einfach eine Instanz des eigenen Providers eingetragen.
 
 ```ts
 // config/auth.ts (Auszug)
@@ -1913,9 +1840,7 @@ const authConfig = defineConfig({
   guards: {
     web: sessionGuard({
       useRememberMeTokens: false,
-      provider: sessionUserProvider({
-        model: () => import('#models/user'),
-      }),
+      provider: new DbUserProvider(),     // import { DbUserProvider } from '#auth/db_user_provider'
     }),
   },
 })
@@ -1941,7 +1866,7 @@ multipart: {
 },
 ```
 
-**`database.ts`**: SQLite-Datei in `tmp/`, Migrations-Ordner, Schema-Generierung, SQL-Log im Dev-Modus.
+**`database.ts`**: SQLite-Datei in `tmp/`, Migrations-Ordner, Schema-Generierung **aus**, SQL-Log im Dev-Modus.
 
 ```ts
 // config/database.ts (Auszug)
@@ -1960,8 +1885,7 @@ const dbConfig = defineConfig({
         paths: ['database/migrations'],
       },
       schemaGeneration: {
-        enabled: true,
-        rulesPaths: ['./database/schema_rules.js'],
+        enabled: false,       // keine database/schema.ts mit Model-Klassen erzeugen
       },
       debug: app.inDev,
     },
@@ -2486,12 +2410,12 @@ connections: {
 |---|---|---|
 | `id` | integer | Primärschlüssel, auto-increment |
 | `email` | string | Pflicht, **eindeutig** |
-| `password` | string | Pflicht, scrypt-Hash (wird nie ausgegeben: `serializeAs: null`) |
+| `password` | string | Pflicht, scrypt-Hash (`hash.make()` im Controller). Wird nicht in `auth.user` geladen |
 | `display_name` | string | Pflicht, öffentlicher Anzeigename |
 | `avatar_url` | string | optional, Pfad des Profilbilds in `storage/` (z. B. `avatars/<uuid>.png`) |
 | `bio` | text | optional, Profilbeschreibung |
 | `created_at` | timestamp | Pflicht, Standard: jetzt |
-| `updated_at` | timestamp | optional, wird bei Änderungen automatisch gesetzt |
+| `updated_at` | timestamp | optional, wird von den Controllern bei jeder Änderung mit `db.raw('CURRENT_TIMESTAMP')` gesetzt |
 
 ```ts
 // database/migrations/1758943358073_create_users_table.ts
@@ -2507,14 +2431,11 @@ this.schema.createTable(this.tableName, (table) => {
 })
 ```
 
-`serializeAs: null` und das automatische Setzen von `updated_at` stehen in der generierten Schema-Klasse:
+Dass das Passwort nie ausgegeben wird, sorgt der User-Provider: Er lädt die Spalte `password` gar nicht erst (siehe 5.8).
 
 ```ts
-// database/schema.ts (Auszug)
-@column({ serializeAs: null })
-declare password: string
-@column.dateTime({ autoCreate: true, autoUpdate: true })
-declare updatedAt: DateTime | null
+// app/auth/db_user_provider.ts
+const AUTH_USER_COLUMNS = ['id', 'email', 'display_name', 'avatar_url', 'bio', 'created_at', 'updated_at']
 ```
 
 #### `posts` – Beiträge
@@ -2767,8 +2688,8 @@ table.integer('user_id').unsigned().notNullable()
 
 ```ts
 // app/controllers/profile_controller.ts
-if (user.avatarUrl) {
-  await drive.use().delete(user.avatarUrl)
+if (user.avatar_url) {
+  await drive.use().delete(user.avatar_url)
 }
 ```
 
@@ -2794,7 +2715,7 @@ Der Pfad der View ergibt sich aus dem Aufruf von `render`:
 
 ```ts
 // app/controllers/profile_controller.ts
-return view.render('pages/profile/show', { user })   // → resources/views/pages/profile/show.edge
+return view.render('pages/profile/show', { user, initials: getInitials(user) })   // → resources/views/pages/profile/show.edge
 ```
 
 Die drei Formulare in `profile/edit.edge`:
@@ -2818,7 +2739,7 @@ Hochgeladene Bilder werden im Template mit dem Präfix `/uploads/` angezeigt:
 
 ```edge
 {{-- resources/views/pages/profile/edit.edge --}}
-<img src="/uploads/{{ user.avatarUrl }}" alt="Aktuelles Profilbild" …>
+<img src="/uploads/{{ user.avatar_url }}" alt="Aktuelles Profilbild" …>
 ```
 
 ### 8.2 Layouts (`resources/views/components/layouts/`)
@@ -3255,18 +3176,20 @@ Eingebunden wird die Datei am Ende der Layouts:
 
 Aktive Schutzmaßnahmen:
 
-- **Passwörter** werden mit scrypt gehasht und nie im Klartext gespeichert. Beim Umwandeln eines Users in JSON wird das Passwortfeld weggelassen.
+- **Passwörter** werden mit scrypt gehasht und nie im Klartext gespeichert. Ohne Model passiert das nicht automatisch: **Jeder Controller, der ein Passwort speichert, ruft selbst `hash.make()` auf.** Der eingeloggte User (`auth.user`) enthält den Hash gar nicht erst. Beim Login wird bei unbekannter E-Mail trotzdem gehasht, damit man an der Antwortzeit nicht erkennt, welche E-Mails registriert sind (siehe 5.6).
 
 ```ts
-// app/models/user.ts
-export default class User extends compose(UserSchema, withAuthFinder(hash)) {
+// app/controllers/new_account_controller.ts
+password: await hash.make(password),
+
+// app/controllers/session_controller.ts
+const isValid = await hash.verify(user.password, password)
+
+// app/auth/db_user_provider.ts – "password" fehlt absichtlich
+const AUTH_USER_COLUMNS = ['id', 'email', 'display_name', 'avatar_url', 'bio', 'created_at', 'updated_at']
 
 // config/hash.ts
 default: 'scrypt',
-
-// database/schema.ts
-@column({ serializeAs: null })
-declare password: string
 ```
 
 - **Begrenzung der Login-Versuche:** 5 Fehlversuche pro Minute je IP und E-Mail, danach 15 Minuten Sperre (siehe 5.6).
@@ -3322,15 +3245,26 @@ const key = `posts/${randomUUID()}.${file.extname}`
 
 ```ts
 // app/controllers/profile_controller.ts
-user.merge({
-  displayName: data.displayName,
-  bio: data.bio ?? null,
-  email: data.email,
-})
+await db
+  .from('users')
+  .where('id', user.id)            // nur der eigene Datensatz
+  .update({
+    display_name: data.displayName,
+    bio: data.bio ?? null,
+    email: data.email,
+    updated_at: db.raw('CURRENT_TIMESTAMP'),
+  })
 
 // app/controllers/posts_controller.ts
-const post = await user.related('posts').create({ title, caption: caption ?? null })
+const [postId] = await trx.table('posts').insert({
+  user_id: user.id,                // Besitzer aus der Session, nie aus dem Formular
+  title,
+  caption: caption ?? null,
+  updated_at: db.raw('CURRENT_TIMESTAMP'),
+})
 ```
+
+- **SQL-Injection:** Der Query Builder setzt alle Werte als Parameter in die Abfrage ein (`where('email', email)` wird zu `WHERE email = ?`). Nutzereingaben werden nie direkt in den SQL-Text geschrieben. `db.raw(...)` wird nur mit festem Text wie `'CURRENT_TIMESTAMP'` verwendet, **nie mit Nutzereingaben**.
 
 - **Edge escaped Ausgaben** mit `{{ }}` automatisch (Schutz vor XSS). `{{{ }}}` gibt Inhalt ungefiltert aus und darf **nie für Nutzereingaben** wie Kommentare oder Bio-Texte verwendet werden.
 
@@ -3381,19 +3315,18 @@ node ace generate:key                 # neuen APP_KEY erzeugen
 | `npm run lint` / `npm run format` | ESLint / Prettier |
 | `npm run typecheck` | TypeScript-Typprüfung |
 | `npm test` | Tests ausführen |
-| `node ace migration:run` | Neue Migrations ausführen (aktualisiert `database/schema.ts`) |
+| `node ace migration:run` | Neue Migrations ausführen |
 | `node ace migration:rollback` | Letzten Migrationslauf rückgängig machen |
 | `node ace migration:fresh --seed` | Alle Tabellen löschen, neu anlegen, Seeder ausführen (**alle Daten weg**) |
 | `node ace migration:status` | Zeigt, welche Migrations schon gelaufen sind |
 | `node ace db:seed` | Seeder ausführen |
 | `node ace make:migration <name>` | Neue Migration anlegen |
-| `node ace make:model <Name>` | Neues Model anlegen |
 | `node ace make:controller <name>` | Neuen Controller anlegen |
 | `node ace make:validator <name>` | Neuen Validator anlegen |
 | `node ace make:seeder <name>` | Neuen Seeder anlegen |
 | `node ace make:test <name> --suite=functional` | Neuen Test anlegen |
 | `node ace list:routes` | Alle Routen anzeigen |
-| `node ace repl` | Interaktive Konsole (z. B. Models ausprobieren) |
+| `node ace repl` | Interaktive Konsole (z. B. Queries ausprobieren) |
 | `node ace generate:key` | Neuen `APP_KEY` in `.env` schreiben |
 
 ### Ablauf: Neue Funktion hinzufügen (Beispiel „Beitrag erstellen“)
@@ -3414,7 +3347,7 @@ title: vine.string().trim().minLength(3).maxLength(100),
 caption: vine.string().trim().maxLength(2000).optional(),
 ```
 
-3. **Controller:** `node ace make:controller posts` → Methoden `create` (Formular anzeigen) und `store` (speichern).
+3. **Controller:** `node ace make:controller posts` → Methoden `create` (Formular anzeigen) und `store` (speichern). Die Datenbankzugriffe schreibt man dort direkt als Lucid Queries mit `db` (siehe 5.8), es wird **kein Model** angelegt.
 
 ```ts
 // app/controllers/posts_controller.ts
@@ -3460,7 +3393,7 @@ router.post('posts', [controllers.Posts, 'store']).as('posts.store')
 **Fertig:**
 - Projektgrundgerüst mit Layouts, Komponenten und Theme-Umschalter
 - Registrierung, Login (mit Begrenzung der Fehlversuche) und Logout
-- Datenbankschema (9 Tabellen + `rate_limits`) mit Models
+- Datenbankschema (9 Tabellen + `rate_limits`); Zugriff komplett über Lucid Queries in den Controllern, ohne Models (eigener User-Provider für den Login)
 - Seeder für Kategorien
 - Eigenes Profil anzeigen und bearbeiten (Name, E-Mail, Bio, Passwort, Profilbild)
 - Datei-Uploads über `@adonisjs/drive` nach `storage/`, ausgeliefert unter `/uploads`
@@ -3468,7 +3401,6 @@ router.post('posts', [controllers.Posts, 'store']).as('posts.store')
 
 **Offen:**
 - Beiträge **anzeigen** (Detailseite `GET /posts/:id`), **Feed**, **bearbeiten** und **löschen** (beim Löschen auch die Dateien in `storage/` entfernen)
-- Beziehungen `comments`, `notifications`, `likedPosts`, `following`, `followers` im `User`-Model wiederherstellen
 - **Likes, Kommentare, Folgen** inkl. Erstellen der Benachrichtigungen
 - **Benachrichtigungsseite** (ungelesene anzeigen, als gelesen markieren)
 - Beitragskacheln und Follower-Zahlen auf der Profilseite; öffentliche Profile anderer Nutzer
