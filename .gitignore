@@ -2,8 +2,9 @@
 node_modules
 build
 
-# tmp/*
-# !tmp/.gitkeep
+# Lokale SQLite-Datenbank (tmp/db.sqlite3). Nur der leere Ordner bleibt im Repo.
+tmp/*
+!tmp/.gitkeep
 
 # Secrets
 # .env
