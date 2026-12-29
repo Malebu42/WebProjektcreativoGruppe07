@@ -59,6 +59,13 @@
 .calendar-today:hover {
   background: #1d4ed8;
 }
+/* Stern an Tagen mit eigenen Beiträgen: klein, gelb und unter der Zahl */
+.calendar-star {
+  display: block;      /* eigene Zeile, damit der Stern unter der Zahl steht */
+  font-size: 0.75rem;
+  color: #f59e0b;      /* Gelb/Orange, sieht auf grauem und auf blauem Hintergrund gut aus */
+  line-height: 1;
+}
 
 /* Wenn man mit der Tastatur (Tab) auf einen Tag springt: blauer Rahmen, damit man sieht, wo man ist */
 .calendar-day:focus-visible {
@@ -73,6 +80,12 @@
   background: #f9fafb;
   border-radius: 8px;
   color: #374151;
+}
+/* Liste der Beiträge im Infobereich: Abstand nach oben und Aufzählungspunkte */
+.calendar-info ul {
+  margin: 8px 0 0;
+  padding-left: 20px;  /* Platz für die Punkte links */
+  list-style: disc;    /* normale runde Aufzählungspunkte */
 }
 /* Kopfzeile: Pfeil links, Monat in der Mitte, Pfeil rechts, alles in einer Reihe */
 .calendar-header {

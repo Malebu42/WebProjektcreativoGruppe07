@@ -41,6 +41,7 @@ router
 
     // Kalender: zeigt, an welchen Tagen der Nutzer aktiv war (Zusatzfunktion US-07)
     // Steht in der auth-Gruppe, damit nur angemeldete Nutzer die Seite sehen können
-    router.on('/calendar').render('pages/calendar').as('calendar')
+        // Jetzt mit Controller: CalendarController.show holt vorher die eigenen Beiträge aus der Datenbank
+    router.get('/calendar', [controllers.Calendar, 'show']).as('calendar')
   })
   .use(middleware.auth())
