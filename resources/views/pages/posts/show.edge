@@ -1,0 +1,26 @@
+@layouts.app({ title: post.title })
+  @page({ title: post.title, description: `Von ${post.display_name} am ${createdAt}` })
+
+    {{-- Alle Bilder untereinander --}}
+    @each((image, index) in media)
+      <img
+        src="/uploads/{{ image.file_url }}"
+        alt="{{ post.title }} – Bild {{ index + 1 }}"
+        style="display: block; max-width: 100%; height: auto; margin-bottom: 12px; border-radius: 8px;"
+      >
+    @end
+
+    {{-- Beschreibung ist optional. pre-line behält Zeilenumbrüche --}}
+    @if(post.caption)
+      <p style="white-space: pre-line;">{{ post.caption }}</p>
+    @end
+
+    <h2>Kategorien</h2>
+    <ul>
+      @each(category in categories)
+        <li>{{ category.name }}</li>
+      @end
+    </ul>
+
+  @end
+@end

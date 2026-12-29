@@ -19,6 +19,7 @@ export type ScannedRoutes = {
     'profile.avatar': { paramsTuple?: []; params?: {} }
     'posts.create': { paramsTuple?: []; params?: {} }
     'posts.store': { paramsTuple?: []; params?: {} }
+    'posts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'calendar': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -30,6 +31,7 @@ export type ScannedRoutes = {
     'profile.show': { paramsTuple?: []; params?: {} }
     'profile.edit': { paramsTuple?: []; params?: {} }
     'posts.create': { paramsTuple?: []; params?: {} }
+    'posts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'calendar': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -41,6 +43,7 @@ export type ScannedRoutes = {
     'profile.show': { paramsTuple?: []; params?: {} }
     'profile.edit': { paramsTuple?: []; params?: {} }
     'posts.create': { paramsTuple?: []; params?: {} }
+    'posts.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'calendar': { paramsTuple?: []; params?: {} }
   }
   POST: {

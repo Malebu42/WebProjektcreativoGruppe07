@@ -46,17 +46,19 @@
     @if(posts.length)
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px;">
         @each(post in posts)
-          {{-- TODO (Schritt 5): Kachel auf die Detailseite des Beitrags verlinken --}}
-          <figure style="margin: 0;">
-            @if(post.cover_url)
-              <img
-                src="/uploads/{{ post.cover_url }}"
-                alt="{{ post.title }}"
-                style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;"
-              >
-            @end
-            <figcaption>{{ post.title }}</figcaption>
-          </figure>
+          {{-- Die ganze Kachel ist ein Link zur Detailseite des Beitrags --}}
+          <a href="{{ urlFor('posts.show', { id: post.id }) }}">
+            <figure style="margin: 0;">
+              @if(post.cover_url)
+                <img
+                  src="/uploads/{{ post.cover_url }}"
+                  alt="{{ post.title }}"
+                  style="width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px;"
+                >
+              @end
+              <figcaption>{{ post.title }}</figcaption>
+            </figure>
+          </a>
         @end
       </div>
     @else

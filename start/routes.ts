@@ -38,6 +38,7 @@ router
     // NEU: Beiträge
     router.get('posts/create', [controllers.Posts, 'create']).as('posts.create')
     router.post('posts', [controllers.Posts, 'store']).as('posts.store')
+    router.get('posts/:id', [controllers.Posts, 'show']).where('id', router.matchers.number()).as('posts.show')
 
     // Kalender: zeigt, an welchen Tagen der Nutzer aktiv war (Zusatzfunktion US-07)
     // Steht in der auth-Gruppe, damit nur angemeldete Nutzer die Seite sehen können
