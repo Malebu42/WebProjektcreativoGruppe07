@@ -82,6 +82,50 @@
            Die Meldung kannst du in dieses Element schreiben: --}}
       <p id="password-hint" aria-live="polite"></p>
 
+      <script>
+  // 1. Elemente holen
+  const passwordInput = document.querySelector('input[name="password"]')
+  const confirmInput = document.querySelector('input[name="passwordConfirmation"]')
+  const hint = document.getElementById('password-hint')
+
+  // 2. Funktion, die beide Felder prüft
+  function checkPassword() {
+    const password = passwordInput.value
+    const confirmation = confirmInput.value
+
+    // Neues Passwort noch leer: kein Hinweis
+    if (password === '') {
+      hint.textContent = ''
+      return
+    }
+
+    // Zu kurz
+    if (password.length < 8) {
+      hint.textContent = 'Mindestens 8 Zeichen.'
+      return
+    }
+
+    // Wiederholung noch leer
+    if (confirmation === '') {
+      hint.textContent = 'Bitte das Passwort wiederholen.'
+      return
+    }
+
+    // Wiederholung stimmt nicht
+    if (confirmation !== password) {
+      hint.textContent = 'Die Passwörter stimmen nicht überein.'
+      return
+    }
+
+    // Alles in Ordnung
+    hint.textContent = 'Passt.'
+  }
+
+  // 3. Bei jeder Eingabe in einem der beiden Felder prüfen
+  passwordInput.addEventListener('input', checkPassword)
+  confirmInput.addEventListener('input', checkPassword)
+</script>
+
       @!button({ text: 'Passwort ändern', type: 'submit' })
     @end
 
