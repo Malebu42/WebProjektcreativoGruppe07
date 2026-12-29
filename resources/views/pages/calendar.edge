@@ -14,7 +14,9 @@
     <p>Hier siehst du, an welchen Tagen du Beiträge erstellt hast.</p>
 
     {{-- Die weiße Kalender-Karte --}}
-    <div id="calendar">
+        {{-- data-posts: Hier stehen die eigenen Beiträge als Text (JSON), damit JavaScript sie lesen kann --}}
+    {{-- {{ }} wandelt Sonderzeichen automatisch um, so kann ein Beitragstitel keinen Schadcode einschleusen --}}
+    <div id="calendar" data-posts="{{ JSON.stringify(posts) }}">
 
       {{-- Kopfzeile: Pfeil links, Monat in der Mitte, Pfeil rechts --}}
       <div class="calendar-header">
@@ -63,6 +65,11 @@
       // Die Wochentage für die Kopfzeile
       const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
+      // Die eigenen Beiträge aus dem data-posts-Attribut holen
+      // JSON.parse macht aus dem Text wieder eine echte Liste, z. B.:
+      // [{ id: 1, title: 'Mein Foto', day: '2026-12-29' }, ...]
+      const posts = JSON.parse(document.getElementById('calendar').dataset.posts)
+
       // Diese Funktion zeichnet den Kalender für den Monat, der in "year" und "month" steht
       function drawCalendar() {
         // Wie viele Tage hat der Monat? Trick: Tag 0 des nächsten Monats = letzter Tag dieses Monats
@@ -92,19 +99,36 @@
           html += '<div class="calendar-empty"></div>'
         }
 
-                // Alle Tage des Monats von 1 bis zum letzten Tag
+                    // Alle Tage des Monats von 1 bis zum letzten Tag
         for (let day = 1; day <= daysInMonth; day++) {
 
           // Prüfen, ob dieser Tag heute ist: Tag, Monat und Jahr müssen alle stimmen
           const isToday = day === today.getDate() && month === today.getMonth() && year === today.getFullYear()
 
+          // Das Datum dieses Tages im gleichen Format wie "day" aus der Datenbank bauen, z. B. "2026-12-29"
+          // padStart(2, '0') macht aus "9" ein "09", damit das Format genau passt
+          const monthText = String(month + 1).padStart(2, '0') // +1, weil Monate in JavaScript ab 0 zählen
+          const dayText = String(day).padStart(2, '0')
+          const dateString = year + '-' + monthText + '-' + dayText
+
+          // Gibt es mindestens einen eigenen Beitrag an diesem Tag?
+          // .some(...) geht die Liste durch und ist true, sobald ein Beitrag das gleiche Datum hat
+          const hasPost = posts.some((post) => post.day === dateString)
+
+          // Stern nur an Tagen mit Beiträgen, sonst bleibt "star" leer
+          // role="img" und aria-label: Ein Screenreader liest "hat Beiträge" statt "schwarzer Stern" vor
+          let star = ''
+          if (hasPost) {
+            star = '<span class="calendar-star" role="img" aria-label="hat Beiträge">★</span>'
+          }
+
           if (isToday) {
             // Heute bekommt eine extra Klasse für die blaue Farbe
             // aria-current="date" sagt Screenreadern: "Das ist der heutige Tag"
-            html += '<button type="button" class="calendar-day calendar-today" aria-current="date" onclick="showDay(' + day + ')">' + day + '</button>'
+            html += '<button type="button" class="calendar-day calendar-today" aria-current="date" onclick="showDay(' + day + ')">' + day + star + '</button>'
           } else {
             // Alle anderen Tage sehen normal aus
-            html += '<button type="button" class="calendar-day" onclick="showDay(' + day + ')">' + day + '</button>'
+            html += '<button type="button" class="calendar-day" onclick="showDay(' + day + ')">' + day + star + '</button>'
           }
         }
         // Den fertigen HTML-Code in das Raster schreiben (ersetzt den alten Monat)
@@ -139,15 +163,43 @@
         drawCalendar()
       }
 
-            // Wird ausgeführt, wenn man auf einen Tag klickt. "day" ist die Zahl des Tages, z. B. 8
+              // Wird ausgeführt, wenn man auf einen Tag klickt. "day" ist die Zahl des Tages, z. B. 29
       function showDay(day) {
-        // Das ausgewählte Datum als Text, z. B. "8. Dezember 2026"
-        const dateText = day + '. ' + monthNames[month] + ' ' + year
+        // Das Datum im gleichen Format wie in der Datenbank bauen, z. B. "2026-12-29" (wie in drawCalendar)
+        const monthText = String(month + 1).padStart(2, '0')
+        const dayText = String(day).padStart(2, '0')
+        const dateString = year + '-' + monthText + '-' + dayText
 
-        // Den Text in den Infobereich unter dem Kalender schreiben
-        // (Die Beiträge des Tages kommen später dazu, sobald es Beiträge in der Datenbank gibt)
-        document.getElementById('calendar-info').innerHTML =
-          '<strong>' + dateText + '</strong><br>An diesem Tag hast du noch keine Beiträge erstellt.'
+        // Nur die Beiträge von diesem Tag heraussuchen
+        // .filter(...) gibt eine neue Liste zurück, in der nur die passenden Beiträge stehen
+        const dayPosts = posts.filter((post) => post.day === dateString)
+
+        // Der Infobereich unter dem Kalender
+        const info = document.getElementById('calendar-info')
+
+        // Überschrift mit dem Datum, z. B. "29. Dezember 2026"
+        // innerHTML ist hier okay, weil der Text von uns selbst kommt und nicht vom Nutzer
+        info.innerHTML = '<strong>' + day + '. ' + monthNames[month] + ' ' + year + '</strong>'
+
+        // Keine Beiträge an diesem Tag: kurzen Hinweis anzeigen und hier aufhören
+        if (dayPosts.length === 0) {
+          info.innerHTML += '<br>An diesem Tag hast du keine Beiträge erstellt.'
+          return
+        }
+
+        // Sonst: eine Liste (<ul>) mit den Titeln der Beiträge bauen
+        const list = document.createElement('ul')
+
+        for (const post of dayPosts) {
+          const item = document.createElement('li')
+          // textContent statt innerHTML: Der Titel kommt vom Nutzer.
+          // textContent zeigt ihn nur als Text an, auch wenn jemand HTML oder Skripte reinschreibt (XSS-Schutz)
+          item.textContent = post.title
+          list.appendChild(item) // Eintrag an die Liste hängen
+        }
+
+        // Die fertige Liste unter das Datum hängen
+        info.appendChild(list)
       }
 
       // Beim Öffnen der Seite den Kalender einmal zeichnen
