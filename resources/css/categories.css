@@ -1,0 +1,144 @@
+/* Styles für die Themen-Übersicht (US-04) */
+
+/* Die Liste als Raster: so viele Kacheln nebeneinander, wie reinpassen (jede mind. 180px breit) */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  padding: 0;          /* Standard-Einrückung der Liste entfernen */
+  list-style: none;    /* keine Aufzählungspunkte */
+}
+
+/* Eine einzelne Themen-Kachel: weiße Karte mit Rahmen und runden Ecken, wie der Kalender */
+.category-card {
+  display: flex;
+  flex-direction: column;  /* Name und Anzahl untereinander */
+  gap: 4px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+/* Weil die Kachel jetzt ein Link ist: keine Unterstreichung, normale Textfarbe statt Link-Blau */
+.category-card {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Maus über der Kachel: blauer Rahmen, zeigt "hier kann man klicken" */
+.category-card:hover {
+  border-color: #2563eb;
+}
+
+/* Mit der Tastatur (Tab) auf die Kachel springen: deutlicher blauer Rahmen (Barrierefreiheit) */
+.category-card:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Name des Themas: groß und fett */
+.category-card__name {
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+/* Anzahl der Beiträge: kleiner und grau */
+.category-card__count {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+/* ---------- Ansicht eines Themas ---------- */
+
+/* Link "← Alle Themen": blau und etwas Abstand nach unten */
+.back-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+/* Beim Drüberfahren unterstrichen, damit man sieht: Das ist ein Link */
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* Hinweis, wenn ein Thema noch keine Beiträge hat */
+.category-empty {
+  margin-top: 24px;
+  color: #6b7280;
+}
+
+/* Liste der Beiträge: untereinander mit Abstand, ohne Aufzählungspunkte */
+.category-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Ein Beitrag als weiße Karte, gleicher Stil wie die Themen-Kacheln */
+.category-post {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+/* Titel des Beitrags: fett */
+.category-post__title {
+  font-weight: bold;
+}
+
+/* Autor und Datum: klein und grau */
+.category-post__meta {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+
+/* ---------- Löschen-Button ---------- */
+
+/* Formular um den Button: etwas Abstand nach oben */
+.delete-form {
+  margin-top: 16px;
+}
+
+/* Roter Button mit Rahmen: weiß gefüllt, damit er nicht zu aufdringlich ist */
+.delete-button {
+  display: inline-flex;    /* Icon und Text nebeneinander */
+  align-items: center;     /* Icon und Text auf gleicher Höhe */
+  gap: 6px;                /* Abstand zwischen Icon und Text */
+  padding: 8px 14px;
+  background: white;
+  color: #dc2626;          /* Rot */
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  font: inherit;           /* gleiche Schrift wie der Rest der Seite */
+  cursor: pointer;         /* Hand-Symbol beim Drüberfahren */
+}
+
+/* Größe des Mülleimer-Icons */
+.delete-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Maus drüber: Button wird komplett rot mit weißer Schrift */
+.delete-button:hover {
+  background: #dc2626;
+  color: white;
+}
+
+/* Mit der Tastatur (Tab) angesprungen: roter Rahmen drumherum (Barrierefreiheit) */
+.delete-button:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}

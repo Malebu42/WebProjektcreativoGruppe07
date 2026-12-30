@@ -43,5 +43,16 @@ router
     // Steht in der auth-Gruppe, damit nur angemeldete Nutzer die Seite sehen können
         // Jetzt mit Controller: CalendarController.show holt vorher die eigenen Beiträge aus der Datenbank
     router.get('/calendar', [controllers.Calendar, 'show']).as('calendar')
+
+    // Themenbereiche (US-04): Übersicht aller Themen
+    // Englische Adresse /categories, passend zu /posts, /profile und /calendar
+    router.get('/categories', [controllers.Categories, 'index']).as('categories.index')
+        // Ansicht eines Themas, z. B. /categories/2. ":id" ist ein Platzhalter für die Nummer des Themas
+    router.get('/categories/:id', [controllers.Categories, 'show']).as('categories.show')
+        // Neues Thema speichern. POST statt GET, weil hier Daten an den Server geschickt werden (Formular)
+    router.post('/categories', [controllers.Categories, 'store']).as('categories.store')
+        // Thema löschen. POST, weil HTML-Formulare nur GET und POST können.
+    // Die Rechteprüfung (nur der Ersteller darf löschen) steht im Controller in destroy()
+    router.post('/categories/:id/delete', [controllers.Categories, 'destroy']).as('categories.destroy')
   })
   .use(middleware.auth())

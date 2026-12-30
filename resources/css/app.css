@@ -4,6 +4,7 @@
 @import './auth.css';   /* Seiten Anmelden und Registrieren */
 @import './home.css';   /* Startseite für Besucher */
 @import './calendar.css'; /* Kalender-Seite */
+@import './categories.css'; /* Themen-Übersicht */
 /* ==========================================================================
    AdonisJS Starter Kit
    Tokens are the only thing you need to touch to re-theme.
