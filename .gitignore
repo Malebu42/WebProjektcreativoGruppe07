@@ -2,6 +2,9 @@
 node_modules
 build
 
+# Von AdonisJS automatisch erzeugt (neu erzeugen mit: node ace codegen)
+.adonisjs/
+
 # Lokale SQLite-Datenbank (tmp/db.sqlite3). Nur der leere Ordner bleibt im Repo.
 tmp/*
 !tmp/.gitkeep
