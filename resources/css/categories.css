@@ -1,5 +1,12 @@
 /* Styles für die Themen-Übersicht (US-04) */
 
+
+/* Formular "Neues Thema": etwas Abstand zwischen Eingabefeld und Button,
+   damit der Button nicht direkt am Feld klebt */
+.category-form button {
+  margin-top: 12px;
+}
+
 /* Die Liste als Raster: so viele Kacheln nebeneinander, wie reinpassen (jede mind. 180px breit) */
 .category-grid {
   display: grid;
