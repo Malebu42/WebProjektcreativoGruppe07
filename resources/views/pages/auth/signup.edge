@@ -40,7 +40,47 @@
       @!field.error()
     @end
 
+    <!--Live-Hinweis beim Passwort erstellen ob es gültig ist-->
+    <p id="password-hint" aria-live="polite"></p>  
+
     @!button({ text: 'Registrieren', type: 'submit', block: true })
 
   @end
+
+  <!--Live-Hinweise beim Passwort erstellen ob es gültig ist-->
+  <script>
+  const passwordInput = document.querySelector('input[name="password"]')
+  const confirmInput = document.querySelector('input[name="passwordConfirmation"]')
+  const hint = document.getElementById('password-hint')
+
+  function checkPassword() {
+    const password = passwordInput.value
+    const confirmation = confirmInput.value
+
+    if (password === '') {
+      hint.textContent = ''
+      return
+    }
+    if (password.length < 8) {
+      hint.textContent = 'Mindestens 8 Zeichen.'
+      return
+    }
+    if (password.length > 32) {
+      hint.textContent = 'Höchstens 32 Zeichen.'
+      return
+    }
+    if (confirmation === '') {
+      hint.textContent = 'Bitte das Passwort wiederholen.'
+      return
+    }
+    if (confirmation !== password) {
+      hint.textContent = 'Die Passwörter stimmen nicht überein.'
+      return
+    }
+    hint.textContent = 'Passt.'
+  }
+
+  passwordInput.addEventListener('input', checkPassword)
+  confirmInput.addEventListener('input', checkPassword)
+</script>  
 @end
