@@ -4,6 +4,7 @@
  */
 
 export const controllers = {
+  Calendar: () => import('#controllers/calendar_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
   Posts: () => import('#controllers/posts_controller'),
   Profile: () => import('#controllers/profile_controller'),
