@@ -5,13 +5,9 @@
 @layouts.app({ title: 'Kalender' })
 
   {{-- @page() kommt aus dem Starter-Kit und sorgt für den normalen Seitenrahmen, genau wie beim Dashboard --}}
-  @page()
-
-    {{-- Überschrift der Seite --}}
-    <h1>Kalender</h1>
-
-    {{-- Kurzer Text, damit der Nutzer weiß, wofür die Seite da ist --}}
-    <p>Hier siehst du, an welchen Tagen du Beiträge erstellt hast.</p>
+    {{-- @page mit Überschrift und Untertitel, genau wie auf der Themen-Seite und bei "Beitrag erstellen" --}}
+  {{-- So sehen alle Seitenüberschriften in der App gleich aus (gleiche Größe, grauer Untertitel) --}}
+  @page({ title: 'Kalender', description: 'Hier siehst du, an welchen Tagen du Beiträge erstellt hast.' })
 
     {{-- Die weiße Kalender-Karte --}}
         {{-- data-posts: Hier stehen die eigenen Beiträge als Text (JSON), damit JavaScript sie lesen kann --}}

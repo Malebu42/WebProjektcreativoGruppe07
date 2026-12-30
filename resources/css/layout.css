@@ -10,6 +10,7 @@ body.app {
   margin: 0;                   /* Standard-Abstand des Browsers entfernen */
   background: #f5f7fb;         /* hellgrauer Hintergrund */
   color: #111827;              /* fast schwarze Schrift */
+    --btn: #2563eb;              /* Farbe aller Starterkit-Buttons in der App auf unser Blau ändern (wie bei Anmelden und Startseite) */
 }
 
 /* ---------- Obere Leiste ---------- */
