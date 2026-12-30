@@ -77,9 +77,7 @@
         @!field.error()
       @end
 
-      {{-- TODO (Sofia, JavaScript): Live-Prüfung beim Tippen, zum Beispiel
-           "mindestens 8 Zeichen" und "beide Passwörter gleich".
-           Die Meldung kannst du in dieses Element schreiben: --}}
+      {{--Live-Prüfung beim Passwort ändern:--}}
       <p id="password-hint" aria-live="polite"></p>
 
       <script>
@@ -132,5 +130,36 @@
     @link({ route: 'profile.show' })
       Zurück zum Profil
     @end
+
+
+    {{-- Vorschau fürs Profilfoto --}}
+    <script>
+      const avatarInput = document.querySelector('input[name="avatar"]')
+      const avatarPreview = document.getElementById('avatar-preview')
+
+      avatarInput.addEventListener('change', () => {
+        const file = avatarInput.files[0]
+        if (!file) return
+
+        // Nur JPG/PNG bis 5 MB (der Server prüft trotzdem nochmal)
+        const allowed = ['image/jpeg', 'image/png']
+        if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+          avatarPreview.textContent = 'Bitte ein JPG oder PNG bis 5 MB wählen.'
+          avatarInput.value = ''
+          return
+        }
+
+        // Vorschaubild erzeugen und das alte ersetzen
+        const img = document.createElement('img')
+        img.src = URL.createObjectURL(file)
+        img.alt = 'Vorschau des neuen Profilbilds'
+        img.width = 96
+        img.height = 96
+        img.style.borderRadius = '50%'
+        img.style.objectFit = 'cover'
+        img.onload = () => URL.revokeObjectURL(img.src)
+        avatarPreview.replaceChildren(img)
+      })
+    </script>
   @end
 @end
