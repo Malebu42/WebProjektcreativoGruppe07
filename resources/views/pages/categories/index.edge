@@ -1,0 +1,65 @@
+{{-- Übersicht aller Themenbereiche (US-04) --}}
+{{-- Zeigt jedes Thema als Kachel mit der Anzahl der Beiträge --}}
+
+{{-- Normales App-Layout, Titel im Browser-Tab: "Themen" --}}
+@layouts.app({ title: 'Themen' })
+
+  {{-- @page mit Überschrift und Untertitel, genau wie bei "Beitrag erstellen" von Marius --}}
+  @page({ title: 'Themen', description: 'Entdecke Beiträge nach Themenbereichen.' })
+
+    {{-- Formular: neues Thema anlegen --}}
+    {{-- @form schickt die Daten an die Route "categories.store" und fügt automatisch den CSRF-Schutz hinzu --}}
+    <div class="category-form">
+      @form({ route: 'categories.store', method: 'POST' })
+
+        {{-- Eingabefeld für den Namen. @field.root verbindet Label, Feld und Fehlermeldung miteinander --}}
+        @field.root({ name: 'name' })
+          @!field.label({ text: 'Neues Thema' })
+          {{-- maxlength: Der Browser lässt nicht mehr als 40 Zeichen zu (der Server prüft trotzdem nochmal) --}}
+          @!input.control({ maxlength: 40, placeholder: 'z. B. Malerei' })
+          {{-- Hier erscheint die deutsche Fehlermeldung aus dem Validator, z. B. "Dieses Thema gibt es schon." --}}
+          @!field.error()
+        @end
+
+        @!button({ text: 'Thema anlegen', type: 'submit' })
+      @end
+    </div>
+
+    {{-- Falls es noch gar keine Themen gibt: kurzer Hinweis statt leerer Seite --}}
+    @if(categories.length === 0)
+      <p>Es gibt noch keine Themen.</p>
+    @else
+
+      {{-- Liste (ul) statt einfacher divs: Screenreader sagen dann z. B. "Liste mit 3 Einträgen" --}}
+      <ul class="category-grid">
+
+        {{-- Für jedes Thema aus dem Controller eine Kachel --}}
+        @each(category in categories)
+                    {{-- Jede Kachel ist ein Link zur Ansicht des Themas, z. B. /categories/2 --}}
+          {{-- urlFor baut die Adresse aus dem Routennamen und der id des Themas --}}
+          <li>
+            <a href="{{ urlFor('categories.show', { id: category.id }) }}" class="category-card">
+
+              {{-- Name des Themas. {{ }} schützt vor Schadcode (XSS), weil Themen später von Nutzern angelegt werden --}}
+              <span class="category-card__name">{{ category.name }}</span>
+
+              {{-- Anzahl der Beiträge, mit richtiger Einzahl/Mehrzahl --}}
+              {{-- == statt === , weil die Datenbank die Zahl manchmal als Text ("1") zurückgibt --}}
+              <span class="category-card__count">
+                @if(category.post_count == 1)
+                  1 Beitrag
+                @else
+                  {{ category.post_count }} Beiträge
+                @end
+              </span>
+
+            </a>
+          </li>
+        @end
+
+      </ul>
+    @end
+
+  @end
+
+@end

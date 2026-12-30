@@ -1,0 +1,61 @@
+{{-- Ansicht eines Themenbereichs (US-04) --}}
+{{-- Zeigt alle Beiträge, die zu diesem Thema gehören --}}
+
+{{-- Normales App-Layout, im Browser-Tab steht der Name des Themas, z. B. "Fotografie" --}}
+@layouts.app({ title: category.name })
+
+  {{-- Überschrift = Name des Themas --}}
+  @page({ title: category.name, description: 'Alle Beiträge zu diesem Thema.' })
+
+    {{-- Link zurück zur Übersicht. urlFor baut die Adresse aus dem Routennamen --}}
+    <a href="{{ urlFor('categories.index') }}" class="back-link">← Alle Themen</a>
+
+    {{-- Löschen-Button: nur sichtbar für den Nutzer, der das Thema angelegt hat --}}
+    {{-- (Die echte Rechteprüfung passiert zusätzlich im Controller, das hier blendet den Button nur aus) --}}
+    @if(auth.user && auth.user.id === category.created_by)
+
+            {{-- Formular statt Link, weil Löschen etwas verändert (POST statt GET) --}}
+      {{-- @form aus dem Starter-Kit baut die Adresse aus dem Routennamen und fügt den CSRF-Schutz automatisch ein --}}
+      {{-- routeParams: die id des Themas für den Platzhalter :id in der Route --}}
+      {{-- onsubmit + confirm: Der Browser fragt vorher "Wirklich löschen?". Bei "Abbrechen" passiert nichts --}}
+      @form({
+        route: 'categories.destroy',
+        routeParams: { id: category.id },
+        onsubmit: "return confirm('Thema wirklich löschen?')",
+        class: 'delete-form',
+      })
+                {{-- Löschen-Button mit Mülleimer-Icon (Lucide-Icon wie im Menü) und Text --}}
+        <button type="submit" class="delete-button">
+          @svg('lucide:trash-2')
+          Thema löschen
+        </button>
+      @end
+    @end
+
+    {{-- Keine Beiträge in diesem Thema: Hinweis statt leerer Seite --}}
+    @if(posts.length === 0)
+      <p class="category-empty">Zu diesem Thema gibt es noch keine Beiträge.</p>
+    @else
+
+      {{-- Liste der Beiträge, jeder Beitrag als Karte --}}
+      <ul class="category-posts">
+        @each(post in posts)
+          <li class="category-post">
+
+            {{-- Titel des Beitrags. {{ }} schützt vor Schadcode (XSS) --}}
+            <span class="category-post__title">{{ post.title }}</span>
+
+            {{-- Autor und Datum --}}
+            {{-- post.day ist z. B. "2026-12-29". split/reverse/join macht daraus "29.12.2026" --}}
+            <span class="category-post__meta">
+              von {{ post.display_name }} · {{ post.day.split('-').reverse().join('.') }}
+            </span>
+
+          </li>
+        @end
+      </ul>
+    @end
+
+  @end
+
+@end
